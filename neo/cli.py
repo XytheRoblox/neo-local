@@ -13,7 +13,7 @@ import sys
 import time
 from collections.abc import Callable, Coroutine
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import typer
 from rich.console import Console
@@ -456,8 +456,11 @@ def clean() -> None:
 
 
 @app.command()
-def benchmark(config: ConfigOption = None) -> None:
-    """Run the offline synthetic benchmark under the configured verifier."""
-    from neo.metrics.benchmark import synthetic
+def benchmark(
+    config: ConfigOption = None,
+    provider: Annotated[Literal["mock", "codex"], typer.Option("--provider")] = "mock",
+) -> None:
+    """Run the offline ablations or a matched real-Codex comparison."""
+    from neo.metrics.benchmark import live_codex, synthetic
 
-    display(async_action(synthetic(config)))
+    display(async_action(live_codex(config) if provider == "codex" else synthetic(config)))

@@ -129,5 +129,9 @@ Vaccine retrieval is bounded and keyed to the writable file's committed blob ver
 Provider-reported counts are separate from conservative UTF-8 byte estimates and outstanding
 reservations for failed or interrupted calls. The benchmark compares an accumulating-context
 baseline and four Neo variants on two fixed mock tasks with fresh state per fixture. It measures
-harness behavior and context size. A real-model comparison, warm-cache study, HumanEval, and
-production cost figures require a separate evaluation.
+harness behavior and context size. To compare baseline and full Neo with real inference, set
+an explicit `provider.model` in the benchmark TOML and run
+`uv run neo benchmark --provider codex --config /path/to/benchmark.toml` with Codex credentials.
+The live comparison uses the same pair of fixtures, fresh local state, a pinned verifier image,
+and provider-reported counts. It flags calls for which Codex returned no token counts.
+Warm-cache studies, HumanEval, and production cost figures require a separate evaluation.
