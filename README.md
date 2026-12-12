@@ -157,3 +157,16 @@ Stock Codex uses its normal tool loop within a workspace-only permission profile
 its patch-and-verify loop. The runner records usage from each upstream completion and checks
 the sum against Codex's cumulative turn usage. Cached input is included in the total.
 The output directory retains the manifest, per-task checkpoints, and aggregate report.
+
+Run the same stock Codex comparison on the legacy compatibility fixtures with the
+retry-suite TOML used above:
+
+```sh
+uv run python -m neo.metrics.stock_retry \
+  --config /path/to/retry-benchmark.toml \
+  --output data/stock-codex-retry
+```
+
+Both arms use the original retry budgets and hidden checks. Stock Codex receives bounded
+verifier diagnostics on the same thread after a failed turn. The report includes total
+tokens and uncached input plus output.

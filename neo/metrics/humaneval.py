@@ -56,15 +56,26 @@ def detail(turn: MeteredTurn) -> dict[str, Any]:
         "status": turn.status,
         "calls": list(turn.meter.responses.values()),
         "thread_total": turn.meter.cumulative,
-        "reconciled": turn.status in {"completed", "token_budget"} and turn.meter.reconciled(),
+        "reconciled": turn.status
+        in {"completed", "token_budget", "verified", "verification_failed"}
+        and turn.meter.reconciled(),
         "errors": turn.meter.errors,
     }
 
 
 class MeteredNeo:
-    def __init__(self, executable: Path, checkpoint: Path):
+    def __init__(
+        self,
+        executable: Path,
+        checkpoint: Path,
+        *,
+        budget: int = TASK_BUDGET,
+        timeout: float = TURN_SECONDS - 5,
+    ):
         self.executable = executable
         self.checkpoint = checkpoint
+        self.budget = budget
+        self.timeout = timeout
         self.turns: list[dict[str, Any]] = []
         self.replayed: Response | None = None
 
@@ -85,8 +96,8 @@ class MeteredNeo:
             request.prompt,
             meter,
             stock=False,
-            timeout=TURN_SECONDS - 5,
-            budget=TASK_BUDGET - spent,
+            timeout=self.timeout,
+            budget=self.budget - spent,
         )
         self.turns.append(detail(turn))
         atomic_save(self.checkpoint, json.dumps(self.turns).encode())

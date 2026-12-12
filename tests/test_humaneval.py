@@ -1,5 +1,7 @@
+import asyncio
+
 from neo.metrics.humaneval import summarize
-from neo.providers.codex_meter import Meter
+from neo.providers.codex_meter import Meter, run_turn
 
 
 def test_completed_calls_reconcile_and_cached_input_is_counted_once():
@@ -26,3 +28,46 @@ def test_completed_calls_reconcile_and_cached_input_is_counted_once():
     assert report["total_tokens"] == 1950
     meter.responses["c"] = None
     assert not meter.reconciled()
+
+
+def test_second_turn_respects_cumulative_token_limit():
+    usage = {
+        "inputTokens": 1000,
+        "cachedInputTokens": 800,
+        "outputTokens": 20,
+        "reasoningOutputTokens": 10,
+    }
+
+    class Transcript:
+        def __init__(self):
+            self.sent = []
+            self.events = iter(
+                [
+                    {
+                        "method": "rawResponse/completed",
+                        "params": {"responseId": "next", "turnId": "turn-2", "usage": usage},
+                    },
+                    {
+                        "method": "thread/tokenUsage/updated",
+                        "params": {
+                            "tokenUsage": {
+                                "total": {key: 2 * value for key, value in usage.items()}
+                            }
+                        },
+                    },
+                    {"method": "turn/completed", "params": {"turn": {"status": "interrupted"}}},
+                ]
+            )
+
+        async def send(self, value):
+            self.sent.append(value)
+
+        async def receive(self):
+            return next(self.events)
+
+    client = Transcript()
+    meter = Meter(responses={"previous": usage})
+    status, _ = asyncio.run(run_turn(client, "thread", "Fix the test", meter, 2000, 5))
+    assert status == "token_budget"
+    assert client.sent[-1]["params"]["turnId"] == "turn-2"
+    assert meter.reconciled()
