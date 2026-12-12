@@ -189,7 +189,7 @@ class Supervisor:
                     "context_built",
                     actor=actor,
                     bytes=len(context.encode()),
-                    vaccines=len(constraints),
+                    vaccines=len(json.loads(context.rpartition("\n\n")[2]).get("constraints", [])),
                 )
                 self.store.transition(actor, "RUNNING")
                 response = await call(

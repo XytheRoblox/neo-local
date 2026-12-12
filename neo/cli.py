@@ -459,8 +459,13 @@ def clean() -> None:
 def benchmark(
     config: ConfigOption = None,
     provider: Annotated[Literal["mock", "codex"], typer.Option("--provider")] = "mock",
+    suite: Annotated[Literal["calculator", "retry"], typer.Option("--suite")] = "calculator",
 ) -> None:
     """Run the offline ablations or a matched real-Codex comparison."""
     from neo.metrics.benchmark import live_codex, synthetic
 
-    display(async_action(live_codex(config) if provider == "codex" else synthetic(config)))
+    if provider == "mock" and suite == "retry":
+        raise typer.BadParameter("the retry suite requires --provider codex")
+    display(
+        async_action(live_codex(config, suite=suite) if provider == "codex" else synthetic(config))
+    )

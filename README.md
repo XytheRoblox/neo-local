@@ -134,4 +134,8 @@ an explicit `provider.model` in the benchmark TOML and run
 `uv run neo benchmark --provider codex --config /path/to/benchmark.toml` with Codex credentials.
 The live comparison uses the same pair of fixtures, fresh local state, a pinned verifier image,
 and provider-reported counts. It flags calls for which Codex returned no token counts.
+Add `--suite retry` to run three legacy compatibility repairs with hidden edge cases.
+Use pytest's short tracebacks to keep failure evidence within Neo's bounded diagnostics.
+The retry report breaks out first-attempt success, final success, prompt bytes, and
+provider-reported tokens, including cached input.
 Warm-cache studies, HumanEval, and production cost figures require a separate evaluation.
