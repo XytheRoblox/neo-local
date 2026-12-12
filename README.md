@@ -91,8 +91,9 @@ commands.
   `OPENAI_API_KEY`. Remote URLs must use HTTPS. Select the provider explicitly on `run`.
 - **Codex CLI** uses JSON event output, a fresh restricted macOS environment, read-only Codex
   mode, and a disabled shell tool. Set `NEO_CODEX_BIN` to override executable discovery and
-  `NEO_CODEX_API_KEY` for the isolated credential. `doctor` checks command compatibility.
-  An adapter error fails the attempt without relaxing the process profile.
+  `NEO_CODEX_API_KEY` to use an API key. To use an active ChatGPT sign-in, set
+  `NEO_CODEX_AUTH_FILE` to the private Codex `auth.json` file. Neo uses the active session in
+  a temporary Codex home and omits the refresh token. `doctor` checks command compatibility.
 
 Planning and coding can use distinct models via `planning_model` and `coding_model`.
 Vaccine extraction is deterministic. The reserved analyzer and extraction model settings

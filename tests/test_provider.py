@@ -9,7 +9,8 @@ import pytest
 
 from neo.config import Config, ProviderConfig
 from neo.memory.database import Store
-from neo.providers.base import Request
+from neo.providers.base import ProviderError, Request
+from neo.providers.codex import isolated_auth
 from neo.providers.mock import MockProvider
 from neo.providers.openai_provider import OpenAIProvider
 from neo.schemas import Plan, Task
@@ -103,3 +104,36 @@ def test_planner_rejects_scope_broadening(tmp_path):
     with pytest.raises(ValueError, match="unauthorized write scope"):
         asyncio.run(planning_call(mock, store, record, settings, "Fix app", ["app.py"], [], []))
     assert store.one("SELECT phase FROM token_usage") == {"phase": "planning"}
+
+
+def test_codex_session_excludes_refresh_secret(monkeypatch, tmp_path):
+    auth_file = tmp_path / "auth.json"
+    auth_file.write_text(
+        json.dumps(
+            {
+                "tokens": {
+                    "access_token": "test-access",
+                    "id_token": "test-identity",
+                    "account_id": "test-account",
+                    "refresh_token": "test-refresh",
+                }
+            }
+        )
+    )
+    monkeypatch.delenv("NEO_CODEX_API_KEY", raising=False)
+    monkeypatch.setenv("NEO_CODEX_AUTH_FILE", str(auth_file))
+    auth_file.chmod(0o600)
+    result = isolated_auth()
+    assert result["auth_mode"] == "chatgpt"
+    assert result["tokens"]["access_token"] == "test-access"
+    assert result["tokens"]["refresh_token"] == ""
+    assert "test-refresh" in auth_file.read_text()
+    auth_file.chmod(0o644)
+    with pytest.raises(ProviderError, match="private ChatGPT session"):
+        isolated_auth()
+
+
+def test_codex_api_key_works_without_session_file(monkeypatch):
+    monkeypatch.setenv("NEO_CODEX_API_KEY", "test-key")
+    monkeypatch.setenv("NEO_CODEX_AUTH_FILE", "/path/that/does/not/exist")
+    assert isolated_auth() == {"auth_mode": "apikey", "OPENAI_API_KEY": "test-key"}

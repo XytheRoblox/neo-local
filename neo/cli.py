@@ -114,6 +114,7 @@ def doctor(config: ConfigOption = None) -> None:
             "ollama_cli": shutil.which("ollama"),
             "openai_key_configured": bool(os.environ.get("OPENAI_API_KEY")),
             "isolated_codex_key_configured": bool(os.environ.get("NEO_CODEX_API_KEY")),
+            "isolated_codex_session_configured": bool(os.environ.get("NEO_CODEX_AUTH_FILE")),
         }
         try:
             results["docker_image"] = await check(settings.sandbox)
