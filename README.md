@@ -138,4 +138,22 @@ Add `--suite retry` to run three legacy compatibility repairs with hidden edge c
 Use pytest's short tracebacks to keep failure evidence within Neo's bounded diagnostics.
 The retry report breaks out first-attempt success, final success, prompt bytes, and
 provider-reported tokens, including cached input.
-Warm-cache studies, HumanEval, and production cost figures require a separate evaluation.
+Warm-cache studies and production cost figures require a separate evaluation.
+
+### HumanEval against stock Codex
+
+The HumanEval runner selects 36 task IDs with seed 42 from OpenAI's dataset at commit
+`b9453e8f1865df0a0057a1383767caa400acfbcf`. Supply that revision's
+`data/HumanEval.jsonl.gz` and a configured Codex sign-in.
+
+```sh
+uv run python -m neo.metrics.humaneval \
+  --dataset /path/to/HumanEval.jsonl.gz \
+  --output data/humaneval-codex-36 --jobs 8
+```
+
+Both arms use the same model, reasoning effort, service tier, and held-back HumanEval checks.
+Stock Codex uses its normal tool loop within a workspace-only permission profile. Neo uses
+its patch-and-verify loop. The runner records usage from each upstream completion and checks
+the sum against Codex's cumulative turn usage. Cached input is included in the total.
+The output directory retains the manifest, per-task checkpoints, and aggregate report.
