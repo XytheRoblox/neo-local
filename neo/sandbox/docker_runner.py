@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
+import os
 import uuid
 from pathlib import Path
 
@@ -29,6 +30,16 @@ async def cleanup(name: str) -> None:
 
 async def check(config: SandboxConfig) -> str:
     try:
+        host = os.environ.get("DOCKER_HOST")
+        if os.environ.get("DOCKER_CONTEXT") or not host:
+            context = await capture(
+                ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+                10,
+                4096,
+            )
+            host = context.output.strip() if context.code == 0 else ""
+        if not host.startswith("unix://"):
+            raise SandboxError("verification requires a local Docker Unix socket")
         result = await capture(
             ["docker", "image", "inspect", "--format", "{{.Id}}", config.image], 10, 4096
         )

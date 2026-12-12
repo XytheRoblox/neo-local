@@ -33,12 +33,9 @@ def publish(store: Store, repo: Repository, run: str) -> None:
                 raise ValueError("interrupted merge record mismatched")
         else:
             config = repo.git("config", "--local", "--no-includes", "--null", "--list")
-            if (
-                any(
-                    key.split(b"\n", 1)[0].lower().startswith(b"filter.")
-                    for key in config.split(b"\0")
-                )
-                or b"include." in config.lower()
+            if any(
+                key.split(b"\n", 1)[0].lower().startswith((b"filter.", b"include.", b"includeif."))
+                for key in config.split(b"\0")
             ):
                 raise ValueError("publishing with repository checkout filters is unsupported")
             if head != expected or not repo.clean():

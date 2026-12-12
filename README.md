@@ -54,7 +54,8 @@ uses ID `main` and reads the following script in attempt order.
 Each edit contains the complete replacement text, or `null` to delete an authorized existing
 file. Neo computes the Git patch. `--plan-file` accepts an operator-authored envelope with a
 `tasks` list. Each task has an `id`, `objective`, nonempty `criteria`, exact `writes`, optional
-`reads`, optional `depends_on`, and optional `max_attempts` bounded by the run limit. Add
+`reads`, optional `depends_on`, and optional `max_attempts`, `max_tokens`, and
+`max_seconds` bounded by the run limits. Add
 `--model-plan` to let the selected provider propose the graph within the same write and read
 allowlists. Models cannot propose verification commands.
 
@@ -117,7 +118,8 @@ outside provider read and write scopes.
 
 SQLite WAL stores plans, actor assignments and acknowledgements, token reservations,
 verification outcomes, failure signatures, constraints, artifact hashes, revisions, and
-publication intent. Independent, nonoverlapping tasks can share a verification wave.
+publication intent. Each run pins the verifier image ID so a tag change cannot change
+verification on resume. Independent, nonoverlapping tasks can share a verification wave.
 Integration reruns commands at the latest accepted revision. Recovery abandons interrupted
 actors, removes their worktrees, and resumes with remaining attempt, time, and token budgets.
 Intentional cancellation and timeouts terminate subprocess groups and clean up named containers.

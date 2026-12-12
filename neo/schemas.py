@@ -78,6 +78,8 @@ class Task(Strict):
     reads: list[str] = Field(default_factory=list, max_length=32)
     depends_on: list[ID] = Field(default_factory=list, max_length=24)
     max_attempts: int | None = Field(default=None, ge=1, le=12)
+    max_tokens: int | None = Field(default=None, ge=128, le=2_000_000)
+    max_seconds: int | None = Field(default=None, ge=1, le=3600)
 
     @field_validator("writes", "reads")
     @classmethod

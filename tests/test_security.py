@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import subprocess
+import uuid
 
 import pytest
 
@@ -49,7 +50,7 @@ def test_docker_limits_and_cleanup(tmp_path, config, docker_image):
             image=docker_image,
         )
         assert secure.code == 0, secure.output
-        name = docker_runner.container_name("security-" + tmp_path.name)
+        name = docker_runner.container_name("security-" + uuid.uuid4().hex)
         with pytest.raises(TimeoutError):
             await docker_runner.run(
                 tmp_path,

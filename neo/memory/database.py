@@ -27,13 +27,17 @@ class Store:
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
+        with self.connect(write=True) as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version > 1:
+            if version > 2:
                 raise ValueError("database schema is newer than this version of Neo")
             if version == 0:
-                db.executescript(
-                    "BEGIN IMMEDIATE;\n" + SCHEMA + "\nPRAGMA user_version=1;\nCOMMIT;"
-                )
+                for statement in SCHEMA.split(";"):
+                    if statement.strip():
+                        db.execute(statement)
+            if version < 2:
+                db.execute("ALTER TABLE runs ADD COLUMN verifier_image TEXT")
+                db.execute("PRAGMA user_version=2")
 
     @contextmanager
     def connect(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
@@ -79,7 +83,8 @@ class Store:
         now = time.time()
         with self.connect(write=True) as db:
             db.execute(
-                "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,0,0)",
+                "INSERT INTO runs (id,repo,original,revision,plan,config,status,created,deadline) "
+                "VALUES (?,?,?,?,?,?,?,?,?)",
                 (
                     run,
                     str(repo),
@@ -220,20 +225,53 @@ class Store:
                 (actor, phase, check, outcome, took),
             )
 
-    def reserve(self, run: str, key: str, phase: str, tokens: int, budget: int) -> bool:
+    def budget_used(self, db: sqlite3.Connection, run: str, task: str | None = None) -> int:
+        query = (
+            "SELECT coalesce(sum(coalesce(t.input_tokens+t.output_tokens,t.reserved)),0) "
+            "FROM token_usage t "
+        )
+        if task is not None:
+            return int(
+                db.execute(
+                    query + "JOIN actors a ON a.run_id=t.run_id AND "
+                    "substr(t.call_key,1,32)=a.id WHERE t.run_id=? AND a.task_id=?",
+                    (run, task),
+                ).fetchone()[0]
+            )
+        return int(db.execute(query + "WHERE t.run_id=?", (run,)).fetchone()[0])
+
+    def remaining_tokens(self, run: str, run_limit: int, task: str, task_limit: int | None) -> int:
+        with self.connect() as db:
+            available = run_limit - self.budget_used(db, run)
+            if task_limit is not None:
+                available = min(available, task_limit - self.budget_used(db, run, task))
+            return available
+
+    def reserve(
+        self,
+        run: str,
+        key: str,
+        phase: str,
+        tokens: int,
+        budget: int,
+        task: str = "",
+        task_limit: int | None = None,
+    ) -> bool:
         with self.connect(write=True) as db:
-            used = db.execute(
-                "SELECT coalesce(sum(coalesce(input_tokens+output_tokens,reserved)),0) "
-                "FROM token_usage WHERE run_id=?",
-                (run,),
-            ).fetchone()[0]
-            if used + tokens > budget:
+            if self.budget_used(db, run) + tokens > budget:
+                return False
+            if task_limit is not None and self.budget_used(db, run, task) + tokens > task_limit:
                 return False
             db.execute(
                 "INSERT INTO token_usage(run_id,call_key,phase,reserved) VALUES (?,?,?,?)",
                 (run, key, phase, tokens),
             )
             return True
+
+    def pin_verifier(self, run: str, image: str) -> None:
+        with self.connect(write=True) as db:
+            db.execute("UPDATE runs SET verifier_image=? WHERE id=?", (image, run))
+            self._event(db, run, "verifier_pinned", image=image)
 
     def tokens(self, run: str, key: str, usage: Usage) -> None:
         with self.connect(write=True) as db:

@@ -69,6 +69,18 @@ class Supervisor:
     def limit(self, task: Task) -> int:
         return min(task.max_attempts or self.config.max_attempts, self.config.max_attempts)
 
+    def task_time_left(self, task: Task) -> float:
+        deadline = self.store.run(self.run)["deadline"]
+        if task.max_seconds is not None:
+            actor = self.store.one(
+                "SELECT min(created) AS start FROM actors WHERE run_id=? AND task_id=?",
+                self.run,
+                task.id,
+            )
+            started = actor["start"] if actor and actor["start"] is not None else time.time()
+            deadline = min(deadline, started + task.max_seconds)
+        return float(deadline - time.time())
+
     def failure(
         self,
         task: Task,
@@ -183,7 +195,12 @@ class Supervisor:
                 response = await call(
                     self.provider,
                     Request(
-                        context, "coding", task.id, number, self.config.provider.max_output_tokens
+                        context,
+                        "coding",
+                        task.id,
+                        number,
+                        self.config.provider.max_output_tokens,
+                        task.max_tokens,
                     ),
                     self.store,
                     self.run,
@@ -252,7 +269,11 @@ class Supervisor:
             if count and count["n"] >= self.limit(task):
                 return None
             try:
-                candidate, retry = await self.attempt(task, revision)
+                async with asyncio.timeout(self.task_time_left(task)):
+                    candidate, retry = await self.attempt(task, revision)
+            except TimeoutError:
+                self.store.event(self.run, "task_deadline_exhausted", task=task.id)
+                return None
             except AttemptBudgetExhausted:
                 self.store.event(self.run, "attempt_budget_exhausted", task=task.id)
                 return None
@@ -328,7 +349,12 @@ class Supervisor:
                 if candidate is None:
                     failed = True
                     continue
-                can_continue = await self.integrate(task, candidate)
+                try:
+                    async with asyncio.timeout(self.task_time_left(task)):
+                        can_continue = await self.integrate(task, candidate)
+                except TimeoutError:
+                    self.store.event(self.run, "task_deadline_exhausted", task=task.id)
+                    can_continue = False
                 accepted = self.store.one(
                     "SELECT 1 FROM artifacts WHERE run_id=? AND task_id=?",
                     self.run,
@@ -343,6 +369,8 @@ class Supervisor:
         if time.time() >= self.store.run(self.run)["deadline"]:
             self.store.event(self.run, "deadline_exhausted")
             return "FAILED"
+        if self.store.run(self.run)["cancelled"]:
+            return "CANCELLED"
         if self.config.apply_verified_patches:
             # The durable intent is also the point after which external cancellation stops.
             with self.store.connect(write=True) as db:
@@ -381,7 +409,12 @@ class Supervisor:
             if time.time() >= entry["deadline"]:
                 self.store.run_status(self.run, "FAILED")
                 return "FAILED"
-            self.image = await docker_runner.check(self.config.sandbox)
+            if entry["verifier_image"]:
+                pinned = self.config.sandbox.model_copy(update={"image": entry["verifier_image"]})
+                self.image = await docker_runner.check(pinned)
+            else:
+                self.image = await docker_runner.check(self.config.sandbox)
+                self.store.pin_verifier(self.run, self.image)
             self.store.run_status(self.run, "RUNNING")
             driver = asyncio.create_task(self.schedule())
             watch = asyncio.create_task(self.watch(entry["deadline"]))

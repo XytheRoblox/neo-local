@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import re
 import time
 from pathlib import Path
 
 from neo.memory.database import Store
-from neo.sandbox.worktree import Blob
-from neo.schemas import Task
+from neo.sandbox.worktree import Blob, Repository
+from neo.schemas import Task, protected
 
 TEMPLATES = {
     "behavior": "Preserve the required behavior under the trusted tests",
@@ -24,7 +25,9 @@ VOLATILE = re.compile(
     r"|\b\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?Z?"
     r"|\b\d+(?:\.\d+)?\s*(?:ms|seconds|s)\b)"
 )
-TEST = re.compile(r"(?m)^FAILED [^\s:]{1,200}::(test_[A-Za-z0-9_]{1,80})(?=[\s\[]|$)")
+TEST = re.compile(
+    r"(?m)^FAILED ([^\s:]{1,200})::(?:[A-Za-z0-9_]{1,80}::)?(test_[A-Za-z0-9_]{1,80})(?=[\s\[]|$)"
+)
 
 
 def normalize(raw: str) -> str:
@@ -40,6 +43,28 @@ def failure_signature(category: str, task: Task, evidence: str) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
+def identified_tests(repo: Path, catalog: dict[str, Blob], evidence: str) -> list[str]:
+    matches = list(dict.fromkeys(TEST.findall(evidence)))[:8]
+    if not matches:
+        return []
+    source = Repository(repo)
+    names = []
+    for path, name in matches:
+        entry = catalog.get(path)
+        if entry is None or entry.size > 64_000 or not protected(path) or not path.endswith(".py"):
+            continue
+        try:
+            tree = ast.parse(source.read(entry))
+        except (SyntaxError, ValueError, RecursionError):
+            continue
+        if any(
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name
+            for node in ast.walk(tree)
+        ):
+            names.append(name)
+    return list(dict.fromkeys(names))[:3]
+
+
 def create(
     store: Store,
     repo: Path,
@@ -51,7 +76,7 @@ def create(
 ) -> None:
     if category not in TEMPLATES:
         return
-    tests = list(dict.fromkeys(TEST.findall(evidence)))[:3] if category == "behavior" else []
+    tests = identified_tests(repo, catalog, evidence) if category == "behavior" else []
     detail = " (" + ", ".join(tests) + ")" if tests else ""
     with store.connect(write=True) as db:
         for path in task.writes:

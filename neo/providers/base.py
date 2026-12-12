@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from neo.config import Config
@@ -18,6 +18,7 @@ class Request:
     task_id: str
     attempt: int
     max_output: int
+    task_limit: int | None = None
 
 
 @dataclass(frozen=True)
@@ -42,13 +43,29 @@ async def call(
     input_count = estimate(request.prompt)
     for transport in range(config.provider.transport_retries + 1):
         call_key = f"{key}:{transport}"
-        if not store.reserve(
-            run, call_key, request.phase, input_count + request.max_output, config.max_tokens
+        ceiling = min(
+            request.max_output,
+            store.remaining_tokens(
+                run,
+                config.max_tokens,
+                request.task_id,
+                request.task_limit,
+            )
+            - input_count,
+        )
+        if ceiling < 64 or not store.reserve(
+            run,
+            call_key,
+            request.phase,
+            input_count + ceiling,
+            config.max_tokens,
+            request.task_id,
+            request.task_limit,
         ):
-            raise Rejected("token_budget", "run token budget exhausted", retry=False)
+            raise Rejected("token_budget", "available token budget is exhausted", retry=False)
         try:
             async with asyncio.timeout(config.provider.timeout):
-                response = await provider.complete(request)
+                response = await provider.complete(replace(request, max_output=ceiling))
         except (ProviderError, TimeoutError) as error:
             if transport < config.provider.transport_retries and (
                 isinstance(error, TimeoutError) or getattr(error, "retry", False)
@@ -59,5 +76,7 @@ async def call(
             raise Rejected(category, evidence) from error
         usage = response.usage or Usage(input=input_count, output=estimate(response.text))
         store.tokens(run, call_key, usage)
+        if store.remaining_tokens(run, config.max_tokens, request.task_id, request.task_limit) < 0:
+            raise Rejected("token_budget", "provider exceeded available token budget", retry=False)
         return response
     raise AssertionError("transport loop exhausted without returning")
