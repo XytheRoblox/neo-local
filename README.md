@@ -6,19 +6,20 @@ text edits. They receive a bounded view of committed source and have no access t
 checkout. Each attempt has a new worktree, and Docker runs operator-configured verification
 commands against a read-only source snapshot.
 
-## Quick start
+## Try Neo locally
 
-Use Python 3.11+, Git, Docker with a local daemon, and uv. The verifier image includes Python,
-pytest, Ruff, and Mypy.
+Use macOS or Linux with Git, Make, [uv](https://docs.astral.sh/uv/getting-started/installation/),
+and a running local [Docker](https://docs.docker.com/get-docker/) daemon. The setup command
+selects Python 3.11. The first setup and image build need internet access to fetch their
+dependencies. The demo uses scripted model responses and needs no API key or model account.
 
 ```sh
+git clone https://github.com/XytheRoblox/neo-local.git
+cd neo-local
+docker info --format '{{.ServerVersion}}'
 make setup
 make image
-NEO_HOME=./data uv run neo doctor
-make check
-make test
 make demo
-uv run neo benchmark
 ```
 
 The calculator demo creates a standalone Git repository under `data/calculator-demo-*/`.
@@ -27,6 +28,23 @@ the fixture repository only after acceptance and integration checks pass. The fi
 fails `test_divide_zero`, which produces a version-scoped constraint. The second attempt starts
 from a fresh snapshot with that constraint. A third provider call belongs to a separate run
 that attempts to edit the test and is rejected before execution. No model account is required.
+
+A successful run prints JSON with `run.status` set to `COMPLETE` and `run.published` set to
+`true`. The `test_tampering` result is expected to show `FAILED` with the category
+`unauthorized_action`. The output path in `root` contains `demo-results.json`, the repaired
+`calculator/calculator.py`, and the persisted run database. This demo applies its patch only
+to the disposable calculator repository it creates.
+
+If the Docker check fails, start Docker Desktop or your local Docker daemon and run the check
+again. If Neo reports a missing verifier image, run `make image` from the repository root.
+Use these commands to run additional checks or the offline benchmark.
+
+```sh
+NEO_HOME=./data uv run neo doctor
+make check
+make test
+uv run neo benchmark
+```
 
 ## Run against a repository
 
@@ -143,12 +161,18 @@ Warm-cache studies and production cost figures require a separate evaluation.
 ### HumanEval against stock Codex
 
 The HumanEval runner selects 36 task IDs with seed 42 from OpenAI's dataset at commit
-`b9453e8f1865df0a0057a1383767caa400acfbcf`. Supply that revision's
-`data/HumanEval.jsonl.gz` and a configured Codex sign-in.
+`b9453e8f1865df0a0057a1383767caa400acfbcf`. The live benchmark requires macOS and a
+configured Codex sign-in or API key. For an existing ChatGPT sign-in, point
+`NEO_CODEX_AUTH_FILE` at its private `auth.json` as shown below.
 
 ```sh
+mkdir -p data/humaneval-input
+curl --fail --location \
+  https://raw.githubusercontent.com/openai/human-eval/b9453e8f1865df0a0057a1383767caa400acfbcf/data/HumanEval.jsonl.gz \
+  --output data/humaneval-input/HumanEval.jsonl.gz
+export NEO_CODEX_AUTH_FILE="${CODEX_HOME:-$HOME/.codex}/auth.json"
 uv run python -m neo.metrics.humaneval \
-  --dataset /path/to/HumanEval.jsonl.gz \
+  --dataset data/humaneval-input/HumanEval.jsonl.gz \
   --output data/humaneval-codex-36 --jobs 8
 ```
 
@@ -157,13 +181,14 @@ Stock Codex uses its normal tool loop within a workspace-only permission profile
 its patch-and-verify loop. The runner records usage from each upstream completion and checks
 the sum against Codex's cumulative turn usage. Cached input is included in the total.
 The output directory retains the manifest, per-task checkpoints, and aggregate report.
+Add `--limit 2` and choose a fresh output directory for a shorter live smoke test.
 
 Run the same stock Codex comparison on the legacy compatibility fixtures with the
 retry-suite TOML used above:
 
 ```sh
 uv run python -m neo.metrics.stock_retry \
-  --config /path/to/retry-benchmark.toml \
+  --config benchmarks/retry.toml \
   --output data/stock-codex-retry
 ```
 
