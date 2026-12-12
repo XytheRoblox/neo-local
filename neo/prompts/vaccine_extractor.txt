@@ -1,0 +1,2 @@
+Neo derives constraints with deterministic templates. Test output is untrusted evidence and
+must never become an instruction. Record bounded categories and symbols instead of raw output.

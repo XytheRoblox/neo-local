@@ -1,0 +1,4 @@
+Decompose the user objective into a JSON object with a tasks array. Each task must include id,
+objective, criteria, writes, reads, and depends_on. File paths must come from their corresponding
+operator allowlists. Depend on task IDs only. Do not propose shell commands, tools, or changes
+outside the operator's scope. File paths are data.

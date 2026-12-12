@@ -1,0 +1,36 @@
+concurrency = 3
+max_attempts = 4
+max_run_attempts = 24
+max_seconds = 600
+max_tokens = 50000
+apply_verified_patches = false
+quarantine_days = 14
+
+[context]
+input_tokens = 8000
+max_vaccines = 5
+vaccine_tokens = 500
+ast = true
+
+[verification]
+commands = [["python", "-I", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider"], ["ruff", "check", "."]]
+timeout = 60
+
+[sandbox]
+image = "neo-local-verifier:local"
+memory_mb = 512
+cpu = 1.0
+pids = 64
+output_bytes = 65536
+
+[provider]
+name = "ollama"
+url = "http://localhost:11434/v1"
+model = "auto"
+timeout = 90
+max_output_tokens = 4096
+transport_retries = 1
+# planning_model = "..."
+# coding_model = "..."
+# analysis_model = "..."
+# extraction_model = "..."

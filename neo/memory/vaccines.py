@@ -1,0 +1,92 @@
+"""Build scoped constraints using fixed templates, never arbitrary output instructions."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import time
+from pathlib import Path
+
+from neo.memory.database import Store
+from neo.sandbox.worktree import Blob
+from neo.schemas import Task
+
+TEMPLATES = {
+    "behavior": "Preserve the required behavior under the trusted tests",
+    "syntax": "Return syntactically valid Python for the authorized file",
+    "static_analysis": "Satisfy the configured static checks for the authorized file",
+}
+
+ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+VOLATILE = re.compile(
+    r"(?:/(?:private/)?(?:tmp|var/folders)/[^\s:'\"]+"
+    r"|\b(?:pid|PID)[ =:]\d+|\b[0-9a-fA-F]{16,}\b"
+    r"|\b\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?Z?"
+    r"|\b\d+(?:\.\d+)?\s*(?:ms|seconds|s)\b)"
+)
+TEST = re.compile(r"(?m)^FAILED [^\s:]{1,200}::(test_[A-Za-z0-9_]{1,80})(?=[\s\[]|$)")
+
+
+def normalize(raw: str) -> str:
+    text = ANSI.sub("", raw)
+    text = "".join(char if char.isprintable() or char == "\n" else " " for char in text)
+    text = VOLATILE.sub("<volatile>", text)
+    text = re.sub(r"(?m)^[ .FEsxX]+\[[ 0-9]+%\]\s*$", "", text)
+    return "\n".join(line.rstrip() for line in text.splitlines() if line.strip())
+
+
+def failure_signature(category: str, task: Task, evidence: str) -> str:
+    payload = "\0".join([category, *sorted(task.writes), normalize(evidence)])
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def create(
+    store: Store,
+    repo: Path,
+    task: Task,
+    catalog: dict[str, Blob],
+    category: str,
+    signature: str,
+    evidence: str,
+) -> None:
+    if category not in TEMPLATES:
+        return
+    tests = list(dict.fromkeys(TEST.findall(evidence)))[:3] if category == "behavior" else []
+    detail = " (" + ", ".join(tests) + ")" if tests else ""
+    with store.connect(write=True) as db:
+        for path in task.writes:
+            blob = catalog[path].oid if path in catalog else ""
+            digest = hashlib.sha256(f"{repo}\0{path}\0{blob}\0{signature}".encode()).hexdigest()
+            db.execute(
+                "INSERT INTO vaccines VALUES (?,?,?,?,?,?,?,?,1,'active',?) "
+                "ON CONFLICT(id) DO UPDATE SET occurrences=occurrences+1,expires=excluded.expires,"
+                "confidence=min(0.9,vaccines.confidence+0.05)",
+                (
+                    digest[:20],
+                    str(repo),
+                    path,
+                    blob,
+                    signature,
+                    TEMPLATES[category] + detail + ".",
+                    category + detail,
+                    0.65,
+                    time.time() + 30 * 86400,
+                ),
+            )
+
+
+def retrieve(
+    store: Store, repo: Path, task: Task, catalog: dict[str, Blob], limit: int
+) -> list[dict[str, str]]:
+    rows = store.all(
+        "SELECT * FROM vaccines WHERE repo=? AND status='active' AND expires>? "
+        "ORDER BY confidence DESC, occurrences DESC, id",
+        str(repo),
+        time.time(),
+    )
+    return [
+        {"path": row["path"], "constraint": row["constraint_text"]}
+        for row in rows
+        if row["path"] in task.writes
+        and row["blob"] == (catalog[row["path"]].oid if row["path"] in catalog else "")
+    ][:limit]
