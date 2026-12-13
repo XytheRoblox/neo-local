@@ -46,6 +46,22 @@ make test
 uv run neo benchmark
 ```
 
+### Live dispatch demo
+
+The dispatch demo gives Codex a two-file repair in a disposable repository. It must fix
+exact and wildcard queue routing and normalize legacy inventory labels. The batch caller
+and tests are read-only. Neo runs 12 hidden unit tests and four hidden end-to-end tests before
+it applies an accepted patch to the fixture.
+
+```sh
+export NEO_CODEX_AUTH_FILE="${CODEX_HOME:-$HOME/.codex}/auth.json"
+make demo-dispatch
+```
+
+This demo uses real Codex inference with the existing ChatGPT sign-in on macOS. It prints
+attempts and verification as they happen, then reports provider-reported token usage.
+Each run keeps its report under `data/dispatch-demo-*/demo-results.json`.
+
 ## Run against a repository
 
 Commit the source and choose an operator-owned TOML file. List the exact writable paths and
