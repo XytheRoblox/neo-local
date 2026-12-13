@@ -79,10 +79,10 @@ make demo-fresh
 make benchmark-live
 ```
 
-`make demo-fresh` starts a room-booking repair in a new disposable Git repository. Neo runs eight
-hidden tests and Ruff in Docker and prints attempt progress and token usage. `make benchmark-live`
-runs stock Codex and Neo on the same three retry fixtures and writes a fresh report with pass
-rates, total tokens including cached input, and uncached usage.
+`make demo-fresh` asks Codex to build a Python CLI that deduplicates JSONL event logs in a new
+disposable Git repository. Neo runs ten hidden CLI tests and Ruff in Docker, then runs the verified
+program on a sample file. `make benchmark-live` runs stock Codex and Neo on the same three retry
+fixtures and writes a fresh report with pass rates, total tokens, and uncached usage.
 
 ## Run against a repository
 

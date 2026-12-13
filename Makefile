@@ -13,7 +13,7 @@ demo:
 demo-dispatch:
 	uv run python -u -m examples.dispatch.demo
 demo-fresh:
-	uv run python -u -m examples.booking.demo
+	uv run python -u -m examples.event_log.demo
 benchmark:
 	uv run neo benchmark
 benchmark-live:
