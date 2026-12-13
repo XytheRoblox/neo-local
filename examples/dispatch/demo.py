@@ -77,7 +77,6 @@ PROGRESS = {
     "RUNNING": "Requesting a patch from Codex",
     "VERIFYING": "Checking patch scope and running trusted Docker checks",
     "QUARANTINED": "Quarantined the failed proposal",
-    "RETRY_PENDING": "Preparing fresh context for a retry",
     "VERIFIED": "Candidate passed. Running integration verification",
     "MERGED": "Accepted the verified patch",
 }
@@ -103,6 +102,17 @@ async def run_with_progress(worker: Supervisor, store: Store, run_id: str) -> st
                     )
                 elif event["kind"] == "attempt_rejected":
                     print(f"  Failure category · {payload['category']}", flush=True)
+                    for test in payload.get("failed_tests", []):
+                        print(f"  Failed test · {test}", flush=True)
+                    if payload["retry"]:
+                        print(f"  Attempt {payload['attempt']} · Preparing a retry", flush=True)
+                elif event["kind"] == "context_built" and payload.get("attempt", 1) > 1:
+                    for hint in payload.get("constraints", []):
+                        print(
+                            f"  Retry prompt hint · {hint['path']}\n"
+                            f"    {hint['constraint']}",
+                            flush=True,
+                        )
             if pending.done():
                 return pending.result()
     finally:

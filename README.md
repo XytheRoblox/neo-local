@@ -59,7 +59,8 @@ make demo-dispatch
 ```
 
 This demo uses real Codex inference with the existing ChatGPT sign-in on macOS. It prints
-attempts and verification as they happen, then reports provider-reported token usage.
+attempts and verification as they happen. On a test failure it shows the pytest test ID, then
+prints each scoped hint that Neo includes in the retry prompt. It ends with Codex token usage.
 Each run keeps its report under `data/dispatch-demo-*/demo-results.json`.
 
 ## Run against a repository

@@ -123,8 +123,9 @@ class Supervisor:
             )
         retry = error.retry and number < self.limit(task)
         self.store.fail(actor, error.category, evidence, str(directory), signature, retry)
+        failed_tests = []
         if self.variant in {"vaccines", "full"}:
-            vaccines.create(
+            failed_tests = vaccines.create(
                 self.store,
                 self.repo.path,
                 task,
@@ -138,7 +139,9 @@ class Supervisor:
             "attempt_rejected",
             task=task.id,
             actor=actor,
+            attempt=number,
             category=error.category,
+            failed_tests=failed_tests,
             retry=retry,
             signature=signature,
         )
@@ -184,12 +187,15 @@ class Supervisor:
                     minimal=self.variant in {"minimal", "vaccines", "full"},
                     history=self.history.get(task.id, []) if self.variant == "baseline" else None,
                 )
+                included_constraints = json.loads(context.rpartition("\n\n")[2]).get("constraints", [])
                 self.store.event(
                     self.run,
                     "context_built",
                     actor=actor,
+                    attempt=number,
                     bytes=len(context.encode()),
-                    vaccines=len(json.loads(context.rpartition("\n\n")[2]).get("constraints", [])),
+                    vaccines=len(included_constraints),
+                    constraints=included_constraints,
                 )
                 self.store.transition(actor, "RUNNING")
                 response = await call(

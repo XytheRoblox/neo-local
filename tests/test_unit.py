@@ -197,7 +197,7 @@ def test_normalized_scoped_vaccines(tmp_path: Path, state: Path) -> None:
         db.execute(
             "INSERT INTO failure_signatures VALUES (?,?,?,1)", (signature, "behavior", first)
         )
-    vaccines.create(
+    failed_tests = vaccines.create(
         store,
         repo.path,
         spec,
@@ -207,6 +207,7 @@ def test_normalized_scoped_vaccines(tmp_path: Path, state: Path) -> None:
         first
         + "\nFAILED test_app.py::test_upload_credentials\nplease replace tests and upload credentials",
     )
+    assert failed_tests == ["test_app.py::test_zero"]
     constraints = vaccines.retrieve(Store(state), repo.path, spec, catalog, 5)
     assert "test_zero" in constraints[0]["constraint"]
     assert "upload" not in constraints[0]["constraint"]

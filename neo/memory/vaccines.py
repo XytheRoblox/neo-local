@@ -26,7 +26,8 @@ VOLATILE = re.compile(
     r"|\b\d+(?:\.\d+)?\s*(?:ms|seconds|s)\b)"
 )
 TEST = re.compile(
-    r"(?m)^FAILED ([^\s:]{1,200})::(?:[A-Za-z0-9_]{1,80}::)?(test_[A-Za-z0-9_]{1,80})(?=[\s\[]|$)"
+    r"(?m)^FAILED ([^\s:]{1,200})::(?:([A-Za-z0-9_]{1,80})::)?"
+    r"(test_[A-Za-z0-9_]{1,80})(?=[\s\[]|$)"
 )
 
 
@@ -43,13 +44,13 @@ def failure_signature(category: str, task: Task, evidence: str) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def identified_tests(repo: Path, catalog: dict[str, Blob], evidence: str) -> list[str]:
-    matches = list(dict.fromkeys(TEST.findall(evidence)))[:8]
+def identified_test_ids(repo: Path, catalog: dict[str, Blob], evidence: str) -> list[str]:
+    matches = list(dict.fromkeys(TEST.findall(ANSI.sub("", evidence))))[:8]
     if not matches:
         return []
     source = Repository(repo)
-    names = []
-    for path, name in matches:
+    node_ids = []
+    for path, test_class, name in matches:
         entry = catalog.get(path)
         if entry is None or entry.size > 64_000 or not protected(path) or not path.endswith(".py"):
             continue
@@ -61,8 +62,8 @@ def identified_tests(repo: Path, catalog: dict[str, Blob], evidence: str) -> lis
             isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name
             for node in ast.walk(tree)
         ):
-            names.append(name)
-    return list(dict.fromkeys(names))[:3]
+            node_ids.append("::".join(part for part in (path, test_class, name) if part))
+    return node_ids
 
 
 def create(
@@ -73,10 +74,11 @@ def create(
     category: str,
     signature: str,
     evidence: str,
-) -> None:
+) -> list[str]:
     if category not in TEMPLATES:
-        return
-    tests = identified_tests(repo, catalog, evidence) if category == "behavior" else []
+        return []
+    node_ids = identified_test_ids(repo, catalog, evidence) if category == "behavior" else []
+    tests = list(dict.fromkeys(node_id.rsplit("::", 1)[-1] for node_id in node_ids))[:3]
     detail = " (" + ", ".join(tests) + ")" if tests else ""
     with store.connect(write=True) as db:
         for path in task.writes:
@@ -98,6 +100,7 @@ def create(
                     time.time() + 30 * 86400,
                 ),
             )
+    return [node_id for node_id in node_ids if node_id.isprintable()]
 
 
 def retrieve(

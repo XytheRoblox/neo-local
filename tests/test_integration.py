@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from examples.dispatch.demo import run_with_progress
 from neo.config import Config
 from neo.memory.database import Store
 from neo.metrics.fixtures import BROKEN, FIRST, GOOD, git_seed, proposal
@@ -47,7 +48,7 @@ def setup(
 
 
 @pytest.mark.docker
-def test_retry_verify_publish_and_quarantine(tmp_path, config, docker_image):
+def test_retry_verify_publish_and_quarantine(tmp_path, config, docker_image, capsys):
     settings = config.model_copy(update={"apply_verified_patches": True})
     repo, store, run, agent = setup(
         tmp_path,
@@ -57,7 +58,15 @@ def test_retry_verify_publish_and_quarantine(tmp_path, config, docker_image):
         },
     )
     original = repo.head()
-    assert asyncio.run(agent.execute()) == "COMPLETE"
+    assert asyncio.run(run_with_progress(agent, store, run)) == "COMPLETE"
+    terminal = capsys.readouterr().out
+    failure = "Failed test · test_calculator.py::test_divide_zero"
+    hint = (
+        "Retry prompt hint · calculator.py\n"
+        "    Preserve the required behavior under the trusted tests (test_divide_zero)."
+    )
+    assert terminal.index(failure) < terminal.index(hint)
+    assert terminal.index(hint) < terminal.index("Attempt 2 · Requesting a patch from Codex")
     assert store.run(run)["published"] == 1
     assert repo.head() != original and repo.clean()
     assert (repo.path / "calculator.py").read_text() == GOOD
