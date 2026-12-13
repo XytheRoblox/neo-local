@@ -69,6 +69,10 @@ class Supervisor:
     def limit(self, task: Task) -> int:
         return min(task.max_attempts or self.config.max_attempts, self.config.max_attempts)
 
+    def task_for_attempt(self, task: Task, number: int) -> Task:
+        """Return the operator brief for this attempt within the plan's write scope."""
+        return task
+
     def task_time_left(self, task: Task) -> float:
         deadline = self.store.run(self.run)["deadline"]
         if task.max_seconds is not None:
@@ -159,12 +163,15 @@ class Supervisor:
         patch = None
         try:
             self.store.transition(actor, "CONTEXT_BUILDING")
+            attempt_task = self.task_for_attempt(task, number)
+            if not set(attempt_task.writes).issubset(task.writes):
+                raise ValueError("attempt write scope exceeds the plan")
             catalog = self.repo.catalog(revision)
             constraints = (
                 vaccines.retrieve(
                     self.store,
                     self.repo.path,
-                    task,
+                    attempt_task,
                     catalog,
                     self.config.context.max_vaccines,
                 )
@@ -179,7 +186,7 @@ class Supervisor:
             with self.repo.isolated(self.worktree(actor), revision) as source:
                 context = build(
                     self.repo,
-                    task,
+                    attempt_task,
                     catalog,
                     self.config.context,
                     constraints,
@@ -219,7 +226,11 @@ class Supervisor:
                 try:
                     proposal = parse(response.text)
                     check_scope(
-                        self.repo, task, proposal, catalog, self.config.verification.protected_paths
+                        self.repo,
+                        attempt_task,
+                        proposal,
+                        catalog,
+                        self.config.verification.protected_paths,
                     )
                 except Rejected as error:
                     self.store.verification(
@@ -239,7 +250,7 @@ class Supervisor:
                 changed = self.repo.changed(revision, candidate)
                 if not changed:
                     raise Rejected("no_progress", "candidate does not change committed source")
-                if not changed <= set(task.writes):
+                if not changed <= set(attempt_task.writes):
                     raise Rejected(
                         "unauthorized_action", "actual Git changes exceed authorized scope"
                     )

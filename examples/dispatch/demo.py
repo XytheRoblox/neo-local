@@ -20,6 +20,35 @@ from neo.schemas import Plan, Task
 from neo.supervisor.orchestrator import Supervisor
 
 WRITABLE = ["queue_rules.py", "inventory_labels.py"]
+LABEL_CRITERIA = [
+    (
+        "Fold Latin accents to ASCII and lowercase. Run separators such as spaces and "
+        "underscores together into single hyphens. Map plus to the word plus and ampersand "
+        "to the word and. A colon separates namespaces with a dot."
+    ),
+    (
+        "Canonical keys are at most MAX_KEY_LENGTH characters. Strip trailing separators "
+        "after clipping and raise ValueError for labels without any usable alphanumeric text."
+    ),
+    "Keep the code Ruff-clean, including import order.",
+]
+RECORDING_QUEUE_RULES = '''def select_queue(destination: str, rules: list[tuple[str, str]]) -> str | None:
+    """Return the selected queue or None."""
+    destination = destination.strip().casefold()
+    exact = None
+    prefix_queue = None
+    prefix_length = -1
+    for pattern, queue in rules:
+        pattern = pattern.strip().casefold()
+        if pattern.endswith("*"):
+            prefix = pattern[:-1]
+            if destination.startswith(prefix) and len(prefix) >= prefix_length:
+                prefix_queue = queue
+                prefix_length = len(prefix)
+        elif destination == pattern and exact is None:
+            exact = queue
+    return exact if exact is not None else prefix_queue
+'''
 DISPATCH = """from inventory_labels import inventory_key
 from queue_rules import select_queue
 
@@ -82,6 +111,19 @@ PROGRESS = {
 }
 
 
+class DispatchRecordingSupervisor(Supervisor):
+    def task_for_attempt(self, task: Task, number: int) -> Task:
+        if number != 1:
+            return task
+        return task.model_copy(
+            update={
+                "objective": "Repair inventory label normalization and preserve its public API.",
+                "criteria": LABEL_CRITERIA,
+                "writes": ["inventory_labels.py"],
+            }
+        )
+
+
 async def run_with_progress(worker: Supervisor, store: Store, run_id: str) -> str:
     pending = asyncio.create_task(worker.execute())
     after = 0
@@ -121,7 +163,7 @@ async def run_with_progress(worker: Supervisor, store: Store, run_id: str) -> st
             await asyncio.gather(pending, return_exceptions=True)
 
 
-async def demo(output: Path) -> str:
+async def demo(output: Path, *, staged: bool = True) -> str:
     settings = load_config(Path("benchmarks/retry.toml")).model_dump()
     settings["apply_verified_patches"] = True
     config = Config.model_validate(settings)
@@ -132,45 +174,45 @@ async def demo(output: Path) -> str:
     for name in ("queue_rules", "inventory_labels"):
         files[f"{name}.py"] = FIXTURES[name].source
         files[f"test_{name}.py"] = FIXTURES[name].tests
+    if staged:
+        files["queue_rules.py"] = RECORDING_QUEUE_RULES
     git_seed(root / "dispatch", files)
     repo = Repository(root / "dispatch")
     original = repo.head()
+    routing_criteria = [
+        "Trim and casefold destinations and rule patterns. Exact matches beat prefix rules.",
+        (
+            "A trailing star marks a prefix. Longest prefix wins and the last tie wins. "
+            "A bare star is the catch-all. Return None if no rule matches."
+        ),
+    ]
+    if staged:
+        routing_criteria.append("When exact rules match the same destination, the last one wins.")
     task = Task(
         id="repair-dispatch",
         objective=(
             "Repair dispatch routing and inventory keys in both writable modules. "
             "Preserve their function signatures and dispatch.py."
         ),
-        criteria=[
-            "Trim and casefold destinations and rule patterns. Exact matches beat prefix rules.",
-            (
-                "A trailing star marks a prefix. Longest prefix wins and the last tie wins. "
-                "A bare star is the catch-all. Return None if no rule matches."
-            ),
-            (
-                "Fold Latin accents to ASCII and lowercase. Run separators such as spaces and "
-                "underscores together into single hyphens. Map plus to the word plus and ampersand "
-                "to the word and. A colon separates namespaces with a dot."
-            ),
-            (
-                "Canonical keys are at most MAX_KEY_LENGTH characters. Strip trailing separators "
-                "after clipping and raise ValueError for labels without any usable alphanumeric text."
-            ),
-            "Keep the code Ruff-clean, including import order.",
-        ],
+        criteria=[*routing_criteria, *LABEL_CRITERIA],
         writes=WRITABLE,
         reads=["dispatch.py"],
     )
     store = Store(root / "state")
     run_id = store.create(repo.path, original, Plan(tasks=[task]), config)
     print("Neo dispatch demo · Real Codex inference", flush=True)
-    print("Writable files · queue_rules.py and inventory_labels.py", flush=True)
+    if staged:
+        print("Staged demo · First patch can edit inventory_labels.py only", flush=True)
+        print("Retry scope · queue_rules.py and inventory_labels.py", flush=True)
+    else:
+        print("Writable files · queue_rules.py and inventory_labels.py", flush=True)
     print("Verification · 12 hidden unit tests and 4 hidden end-to-end tests", flush=True)
     print(f"Run {run_id}", flush=True)
+    worker_type = DispatchRecordingSupervisor if staged else Supervisor
     status = await run_with_progress(
-        Supervisor(store, repo, run_id, CodexProvider(config.provider)), store, run_id
+        worker_type(store, repo, run_id, CodexProvider(config.provider)), store, run_id
     )
-    report = metrics(store, run_id)
+    report = {**metrics(store, run_id), "staged": staged}
     if status == "COMPLETE":
         assert repo.head() != original and repo.clean()
         assert repo.changed(original, repo.head()) == set(WRITABLE)
@@ -200,8 +242,11 @@ async def demo(output: Path) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("data"))
+    parser.add_argument(
+        "--open-ended", action="store_true", help="Allow both files to be edited on attempt one."
+    )
     args = parser.parse_args()
-    if asyncio.run(demo(args.output)) != "COMPLETE":
+    if asyncio.run(demo(args.output, staged=not args.open_ended)) != "COMPLETE":
         raise SystemExit(1)
 
 

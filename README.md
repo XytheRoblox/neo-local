@@ -63,6 +63,12 @@ attempts and verification as they happen. On a test failure it shows the pytest 
 prints each scoped hint that Neo includes in the retry prompt. It ends with Codex token usage.
 Each run keeps its report under `data/dispatch-demo-*/demo-results.json`.
 
+The default stages the opening for a live recording. The first Codex patch can edit only
+`inventory_labels.py`, so the existing duplicate-rule bug in `queue_rules.py` reaches the real
+Docker checks. On the retry, Codex can edit both files. Every proposed patch goes through the
+same checks. For an open-ended run with both files writable from the start, use
+`uv run python -u -m examples.dispatch.demo --open-ended`.
+
 ## Run against a repository
 
 Commit the source and choose an operator-owned TOML file. List the exact writable paths and

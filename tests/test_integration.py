@@ -5,11 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from examples.dispatch.demo import run_with_progress
+from examples.dispatch.demo import (
+    RECORDING_QUEUE_RULES,
+    DispatchRecordingSupervisor,
+    run_with_progress,
+)
 from neo.config import Config
 from neo.memory.database import Store
 from neo.metrics.fixtures import BROKEN, FIRST, GOOD, git_seed, proposal
 from neo.metrics.fixtures import tests_for as calculator_tests
+from neo.metrics.retry_fixtures import FIXTURES
 from neo.providers.mock import MockProvider
 from neo.sandbox.worktree import Repository
 from neo.schemas import Plan, Task
@@ -23,6 +28,7 @@ def setup(
     *,
     files: dict[str, str] | None = None,
     tasks: list[Task] | None = None,
+    worker_type: type[Supervisor] = Supervisor,
 ):
     path = tmp_path / "repo"
     git_seed(
@@ -44,7 +50,7 @@ def setup(
         ]
     )
     run = store.create(repo.path, repo.head(), spec, config)
-    return repo, store, run, Supervisor(store, repo, run, MockProvider(script))
+    return repo, store, run, worker_type(store, repo, run, MockProvider(script))
 
 
 @pytest.mark.docker
@@ -78,6 +84,46 @@ def test_retry_verify_publish_and_quarantine(tmp_path, config, docker_image, cap
     assert (Path(record["quarantine"]) / "candidate.patch").exists()
     hashes = store.all("SELECT worktree FROM actors")
     assert len(hashes) == 2 and all(not Path(row["worktree"]).exists() for row in hashes)
+
+
+@pytest.mark.docker
+@pytest.mark.parametrize("proposes_queue_fix_early", [False, True])
+def test_dispatch_recording_retries_with_both_files(
+    tmp_path, config, docker_image, capsys, proposes_queue_fix_early
+):
+    label_edit = proposal("inventory_labels.py", "MAX_KEY_LENGTH = 24\n")["edits"][0]
+    queue_edit = proposal(
+        "queue_rules.py", RECORDING_QUEUE_RULES.replace(" and exact is None", "")
+    )["edits"][0]
+    retry = {"edits": [label_edit, queue_edit]}
+    first = retry if proposes_queue_fix_early else {"edits": [label_edit]}
+    task = Task(
+        id="dispatch",
+        objective="Repair dispatch",
+        criteria=["Latest exact rule wins"],
+        writes=["inventory_labels.py", "queue_rules.py"],
+    )
+    _, store, run, worker = setup(
+        tmp_path,
+        config,
+        {"dispatch": [first, retry]},
+        files={
+            "queue_rules.py": RECORDING_QUEUE_RULES,
+            "inventory_labels.py": "MAX_KEY_LENGTH = 20\n",
+            "test_queue_rules.py": FIXTURES["queue_rules"].tests,
+        },
+        tasks=[task],
+        worker_type=DispatchRecordingSupervisor,
+    )
+    assert asyncio.run(run_with_progress(worker, store, run)) == "COMPLETE"
+    terminal = capsys.readouterr().out
+    if proposes_queue_fix_early:
+        assert "Failure category · unauthorized_action" in terminal
+    else:
+        assert "Failed test · test_queue_rules.py::test_last_duplicate_rule_wins" in terminal
+        assert "Retry prompt hint · queue_rules.py" in terminal
+    assert "Attempt 2 · Accepted the verified patch" in terminal
+    assert "Attempt 3" not in terminal
 
 
 @pytest.mark.docker
