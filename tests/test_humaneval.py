@@ -30,6 +30,17 @@ def test_completed_calls_reconcile_and_cached_input_is_counted_once():
     assert not meter.reconciled()
 
 
+def test_call_observer_reports_each_response_once(tmp_path):
+    observed = []
+    checkpoint = tmp_path / "meter.json"
+    meter = Meter(checkpoint, on_call=lambda ordinal, usage: observed.append((ordinal, usage)))
+    meter.record("one", None)
+    meter.record("one", {"inputTokens": 9})
+    meter.record("two", None)
+    assert observed == [(1, None), (2, None)]
+    assert checkpoint.exists()
+
+
 def test_second_turn_respects_cumulative_token_limit():
     usage = {
         "inputTokens": 1000,

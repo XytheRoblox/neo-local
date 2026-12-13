@@ -22,6 +22,7 @@ from neo.providers.codex_meter import (
     EFFORT,
     MODEL,
     TOKEN_FIELDS,
+    CallObserver,
     Meter,
     MeteredTurn,
     execute,
@@ -71,11 +72,13 @@ class MeteredNeo:
         *,
         budget: int = TASK_BUDGET,
         timeout: float = TURN_SECONDS - 5,
+        on_call: CallObserver | None = None,
     ):
         self.executable = executable
         self.checkpoint = checkpoint
         self.budget = budget
         self.timeout = timeout
+        self.on_call = on_call
         self.turns: list[dict[str, Any]] = []
         self.replayed: Response | None = None
 
@@ -90,7 +93,16 @@ class MeteredNeo:
             for call in turn["calls"]
             if call is not None
         )
-        meter = Meter(self.checkpoint.with_name(f"turn-{len(self.turns) + 1}-usage.json"))
+        prior_calls = sum(len(turn["calls"]) for turn in self.turns)
+
+        def observe_call(ordinal: int, usage: dict[str, int] | None) -> None:
+            if self.on_call is not None:
+                self.on_call(prior_calls + ordinal, usage)
+
+        meter = Meter(
+            self.checkpoint.with_name(f"turn-{len(self.turns) + 1}-usage.json"),
+            on_call=observe_call if self.on_call is not None else None,
+        )
         turn = await execute(
             self.executable,
             request.prompt,
@@ -225,6 +237,7 @@ async def evaluate(
     *,
     stock: bool,
     recover: bool = False,
+    progress: bool = False,
 ) -> dict[str, Any]:
     saved = cell / "result.json"
     if saved.is_file():
@@ -242,12 +255,28 @@ async def evaluate(
     cell.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
     objective = f"Complete the HumanEval implementation of {problem['entry_point']} in solution.py."
+    label = "Stock Codex" if stock else "Neo"
+
+    def log_call(ordinal: int, usage: dict[str, int] | None) -> None:
+        if usage is None:
+            print(f"  {label} call {ordinal} reported no usage", flush=True)
+            return
+        total = usage["inputTokens"] + usage["outputTokens"]
+        print(
+            f"  {label} call {ordinal}   {total:>7,} tokens   "
+            f"{usage['cachedInputTokens']:>6,} cached input",
+            flush=True,
+        )
+
+    observer = log_call if progress else None
+    if progress:
+        print(f"\n{problem['task_id']} · {label} · {problem['entry_point']}", flush=True)
     error = None
     if stock:
         turn = await execute(
             executable,
             objective + " Follow the existing docstring and preserve the public function.",
-            Meter(cell / "turn-1-usage.json"),
+            Meter(cell / "turn-1-usage.json", on_call=observer),
             stock=True,
             timeout=TURN_SECONDS,
             budget=TASK_BUDGET,
@@ -259,10 +288,12 @@ async def evaluate(
         passed = False
         if outcome == "completed" and turn.meter.reconciled() and turn.solution is not None:
             atomic_save(cell / "candidate.py", turn.solution.encode())
+            if progress:
+                print("  Running the hidden tests in Docker", flush=True)
             outcome, error = await grade_solution(problem, turn.solution, config)
             passed = outcome == "COMPLETE"
     else:
-        provider = MeteredNeo(executable, cell / "turns.json")
+        provider = MeteredNeo(executable, cell / "turns.json", on_call=observer)
         outcome = await run_neo(problem, provider, config)
         passed = outcome == "COMPLETE"
         turns = provider.turns
@@ -276,7 +307,11 @@ async def evaluate(
         "seconds": round(time.monotonic() - started, 3),
     }
     atomic_save(saved, (json.dumps(record, indent=2) + "\n").encode())
-    print(problem["task_id"], record["arm"], outcome, flush=True)
+    if progress:
+        summary = "Hidden tests PASS" if passed else f"Run status {outcome}"
+        print(f"  {summary}", flush=True)
+    else:
+        print(problem["task_id"], record["arm"], outcome, flush=True)
     return record
 
 
@@ -306,7 +341,13 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 async def benchmark(
-    dataset: Path, root: Path, limit: int, jobs: int, *, recover: bool = False
+    dataset: Path,
+    root: Path,
+    limit: int,
+    jobs: int,
+    *,
+    recover: bool = False,
+    progress: bool = False,
 ) -> None:
     raw = dataset.read_bytes()
     if hashlib.sha256(raw).hexdigest() != DATASET_SHA256:
@@ -352,6 +393,11 @@ async def benchmark(
     if manifest_file.is_file() and json.loads(manifest_file.read_bytes()) != manifest:
         raise ValueError("benchmark directory contains a different manifest")
     atomic_save(manifest_file, (json.dumps(manifest, indent=2) + "\n").encode())
+    if progress:
+        print(
+            f"Live paired run · {len(problems)} HumanEval task(s) · {MODEL} ({EFFORT})", flush=True
+        )
+        print("Same hidden tests in Docker · Cached input is included in total", flush=True)
     semaphore = asyncio.Semaphore(jobs)
 
     async def pair(index: int, problem: dict[str, str]) -> list[dict[str, Any]]:
@@ -361,7 +407,15 @@ async def benchmark(
             for stock in order:
                 cell = root / problem["task_id"].replace("/", "-") / ("stock" if stock else "neo")
                 results.append(
-                    await evaluate(executable, problem, cell, config, stock=stock, recover=recover)
+                    await evaluate(
+                        executable,
+                        problem,
+                        cell,
+                        config,
+                        stock=stock,
+                        recover=recover,
+                        progress=progress,
+                    )
                 )
         return results
 
@@ -379,7 +433,22 @@ async def benchmark(
         else None,
     }
     atomic_save(root / "report.json", (json.dumps(report, indent=2) + "\n").encode())
-    print(json.dumps(arms, indent=2))
+    if progress:
+        print(f"\n{'Arm':<13}{'Passed':>8}{'Calls':>8}{'Total tokens':>15}{'Uncached + out':>17}")
+        for arm, label in (("stock", "Stock Codex"), ("neo", "Neo")):
+            item = arms[arm]
+            passed = f"{item['passed']}/{item['tasks']}"
+            uncached = item["total_tokens"] - item["cachedInputTokens"]
+            print(
+                f"{label:<13}{passed:>8}{item['upstream_completions']:>8}"
+                f"{item['total_tokens']:>15,}{uncached:>17,}"
+            )
+        if report["relative_token_change"] is not None:
+            print(f"\nNeo total-token change   {report['relative_token_change']:+.1%}")
+        else:
+            print("\nToken comparison incomplete. See the per-call report.")
+    else:
+        print(json.dumps(arms, indent=2))
 
 
 def main() -> None:
@@ -389,10 +458,16 @@ def main() -> None:
     parser.add_argument("--limit", type=int, choices=range(1, 37), default=36)
     parser.add_argument("--jobs", type=int, choices=range(1, 9), default=6)
     parser.add_argument("--recover-grading", action="store_true")
+    parser.add_argument("--progress", action="store_true", help="Show live model calls and scores")
     args = parser.parse_args()
     asyncio.run(
         benchmark(
-            args.dataset, args.output.resolve(), args.limit, args.jobs, recover=args.recover_grading
+            args.dataset,
+            args.output.resolve(),
+            args.limit,
+            args.jobs,
+            recover=args.recover_grading,
+            progress=args.progress,
         )
     )
 

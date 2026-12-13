@@ -181,7 +181,17 @@ Stock Codex uses its normal tool loop within a workspace-only permission profile
 its patch-and-verify loop. The runner records usage from each upstream completion and checks
 the sum against Codex's cumulative turn usage. Cached input is included in the total.
 The output directory retains the manifest, per-task checkpoints, and aggregate report.
-Add `--limit 2` and choose a fresh output directory for a shorter live smoke test.
+For a terminal demo, run one problem in a fresh output directory with live call counts.
+`--progress` displays completed model calls, cached input, verification, and the paired score.
+
+```sh
+uv run python -u -m neo.metrics.humaneval \
+  --dataset data/humaneval-input/HumanEval.jsonl.gz \
+  --output "data/live-demo-$(date +%s)" --limit 1 --jobs 1 --progress
+```
+
+This live smoke test uses model inference. Use `make demo` for the credential-free calculator
+walkthrough, which uses scripted model responses.
 
 Run the same stock Codex comparison on the legacy compatibility fixtures with the
 retry-suite TOML used above:

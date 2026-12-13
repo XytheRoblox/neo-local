@@ -20,6 +20,7 @@ from neo.sandbox.worktree import atomic_save
 MODEL = "gpt-6.2-sol"
 EFFORT = "low"
 TOKEN_FIELDS = ("inputTokens", "cachedInputTokens", "outputTokens", "reasoningOutputTokens")
+CallObserver = Callable[[int, dict[str, int] | None], None]
 
 
 @dataclass
@@ -28,6 +29,7 @@ class Meter:
     responses: dict[str, dict[str, int] | None] = field(default_factory=dict)
     cumulative: dict[str, int] | None = None
     errors: list[str] = field(default_factory=list)
+    on_call: CallObserver | None = None
 
     def usage(self) -> dict[str, int]:
         return {
@@ -54,6 +56,13 @@ class Meter:
                     }
                 ).encode(),
             )
+
+    def record(self, response_id: str, usage: dict[str, int] | None) -> None:
+        first_event = response_id not in self.responses
+        self.responses[response_id] = usage
+        self.persist()
+        if first_event and self.on_call is not None:
+            self.on_call(len(self.responses), usage)
 
 
 @dataclass
@@ -188,8 +197,7 @@ async def run_turn(
         if entry.get("id") == request_id and "error" in entry:
             raise ProviderError("Codex rejected the benchmark turn")
         if method == "rawResponse/completed":
-            meter.responses[params["responseId"]] = params["usage"]
-            meter.persist()
+            meter.record(params["responseId"], params["usage"])
             usage = meter.usage()
             if usage["inputTokens"] + usage["outputTokens"] > budget and not interrupted:
                 interrupted = True
