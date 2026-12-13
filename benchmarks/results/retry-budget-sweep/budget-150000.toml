@@ -1,0 +1,11 @@
+max_tokens = 150000
+
+[provider]
+name = "codex"
+model = "gpt-6.2-sol"
+
+[verification]
+commands = [
+  ["python", "-I", "-B", "-m", "pytest", "-q", "--tb=short", "-p", "no:cacheprovider"],
+  ["ruff", "check", "."],
+]

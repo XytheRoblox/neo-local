@@ -1,0 +1,776 @@
+{
+  "fixtures": [
+    "settlement",
+    "queue_rules",
+    "inventory_labels"
+  ],
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "service_tier": "default",
+  "config": {
+    "concurrency": 3,
+    "max_attempts": 4,
+    "max_run_attempts": 24,
+    "max_seconds": 600,
+    "max_tokens": 150000,
+    "apply_verified_patches": false,
+    "quarantine_days": 14,
+    "context": {
+      "input_tokens": 8000,
+      "max_vaccines": 5,
+      "vaccine_tokens": 500,
+      "ast": true
+    },
+    "verification": {
+      "commands": [
+        [
+          "python",
+          "-I",
+          "-B",
+          "-m",
+          "pytest",
+          "-q",
+          "--tb=short",
+          "-p",
+          "no:cacheprovider"
+        ],
+        [
+          "ruff",
+          "check",
+          "."
+        ]
+      ],
+      "timeout": 60,
+      "protected_paths": []
+    },
+    "sandbox": {
+      "image": "sha256:53b2aeb0372b02a7d1c91fbb83d622306b80f8387f8d203430e7422edd338e0f",
+      "memory_mb": 512,
+      "cpu": 1.0,
+      "pids": 64,
+      "output_bytes": 65536
+    },
+    "provider": {
+      "name": "codex",
+      "url": "http://localhost:11434/v1",
+      "model": "gpt-6.2-sol",
+      "planning_model": null,
+      "coding_model": null,
+      "analysis_model": null,
+      "extraction_model": null,
+      "timeout": 90,
+      "max_output_tokens": 4096,
+      "transport_retries": 1
+    }
+  },
+  "scoring": "verified candidate within shared budgets",
+  "results": {
+    "stock": {
+      "tasks": 3,
+      "passed": 1,
+      "pass_rate": 0.3333333333333333,
+      "upstream_completions": 28,
+      "completions_without_usage": 0,
+      "cases_with_complete_metering": 3,
+      "turns": 3,
+      "inputTokens": 411439,
+      "cachedInputTokens": 349696,
+      "outputTokens": 3491,
+      "reasoningOutputTokens": 166,
+      "total_tokens": 414930,
+      "first_attempt_passes": 0,
+      "uncached_input_plus_output_tokens": 65234,
+      "verifier_attempts": 6
+    },
+    "neo": {
+      "tasks": 3,
+      "passed": 2,
+      "pass_rate": 0.6666666666666666,
+      "upstream_completions": 9,
+      "completions_without_usage": 0,
+      "cases_with_complete_metering": 3,
+      "turns": 9,
+      "inputTokens": 108644,
+      "cachedInputTokens": 38400,
+      "outputTokens": 2176,
+      "reasoningOutputTokens": 425,
+      "total_tokens": 110820,
+      "first_attempt_passes": 0,
+      "uncached_input_plus_output_tokens": 72420,
+      "verifier_attempts": 9
+    }
+  },
+  "cases": [
+    {
+      "fixture": "settlement",
+      "arm": "stock",
+      "tree": "729f2226b3103ef3311d40fade9e3f13ff2a182f",
+      "status": "token_budget",
+      "passed": false,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "token_budget",
+          "calls": [
+            {
+              "totalTokens": 12596,
+              "inputTokens": 12535,
+              "cachedInputTokens": 4736,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 61,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 12683,
+              "inputTokens": 12655,
+              "cachedInputTokens": 12416,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 28,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13226,
+              "inputTokens": 12901,
+              "cachedInputTokens": 12672,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 325,
+              "reasoningOutputTokens": 61
+            },
+            {
+              "totalTokens": 13449,
+              "inputTokens": 13250,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 199,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13667,
+              "inputTokens": 13626,
+              "cachedInputTokens": 13184,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 41,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13908,
+              "inputTokens": 13760,
+              "cachedInputTokens": 13440,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 148,
+              "reasoningOutputTokens": 38
+            },
+            {
+              "totalTokens": 17343,
+              "inputTokens": 17161,
+              "cachedInputTokens": 13440,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 182,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17722,
+              "inputTokens": 17614,
+              "cachedInputTokens": 17280,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 108,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 18056,
+              "inputTokens": 17908,
+              "cachedInputTokens": 17536,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 148,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 18211,
+              "inputTokens": 18080,
+              "cachedInputTokens": 17792,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 131,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 150861,
+            "inputTokens": 149490,
+            "cachedInputTokens": 122496,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1371,
+            "reasoningOutputTokens": 99
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "attempt": 1,
+          "upstream_completions": 6,
+          "outcome": "verification_failed",
+          "evidence": "python exit 1\nF..F....                                                                 [100%]\n=================================== FAILURES ===================================\n__________________ test_positive_half_cent_rounds_toward_zero __________________\ntest_settlement.py:7: in test_positive_half_cent_rounds_toward_zero\n    assert round_credit(\"2.675\") == \"2.67\"\nE   AssertionError: assert '2.68' == '2.67'\nE     \nE     - 2.67\nE     ?    ^\nE     + 2.68\nE     ?    ^\n_________________ test_negative_rounded_zero_is_canonical_zero _________________\ntest_settlement.py:22: in test_negative_rounded_zero_is_canonical_zero\n    assert round_credit(\"-0.004\") == \"0.00\"\nE   AssertionError: assert '-0.00' == '0.00'\nE     \nE     - 0.00\nE     + -0.00\nE     ? +\n=========================== short test summary info ============================\nFAILED test_settlement.py::test_positive_half_cent_rounds_toward_zero - Asser...\nFAILED test_settlement.py::test_negative_rounded_zero_is_canonical_zero - Ass...\n2 failed, 6 passed in 0.02s\n",
+          "cumulative_tokens": 79529
+        },
+        {
+          "attempt": 2,
+          "upstream_completions": 2,
+          "outcome": "verification_failed",
+          "evidence": "python exit 1\n.F......                                                                 [100%]\n=================================== FAILURES ===================================\n________________ test_negative_half_cent_rounds_away_from_zero _________________\ntest_settlement.py:12: in test_negative_half_cent_rounds_away_from_zero\n    assert round_credit(\"-2.675\") == \"-2.68\"\nE   AssertionError: assert '-2.67' == '-2.68'\nE     \nE     - -2.68\nE     ?     ^\nE     + -2.67\nE     ?     ^\n=========================== short test summary info ============================\nFAILED test_settlement.py::test_negative_half_cent_rounds_away_from_zero - As...\n1 failed, 7 passed in 0.02s\n",
+          "cumulative_tokens": 114594
+        }
+      ]
+    },
+    {
+      "fixture": "settlement",
+      "arm": "neo",
+      "tree": "729f2226b3103ef3311d40fade9e3f13ff2a182f",
+      "status": "FAILED",
+      "passed": false,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12243,
+              "inputTokens": 12014,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 229,
+              "reasoningOutputTokens": 87
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12243,
+            "inputTokens": 12014,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 229,
+            "reasoningOutputTokens": 87
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12361,
+              "inputTokens": 12073,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 288,
+              "reasoningOutputTokens": 91
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12361,
+            "inputTokens": 12073,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 288,
+            "reasoningOutputTokens": 91
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12444,
+              "inputTokens": 12086,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 358,
+              "reasoningOutputTokens": 85
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12444,
+            "inputTokens": 12086,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 358,
+            "reasoningOutputTokens": 85
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12464,
+              "inputTokens": 12110,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 354,
+              "reasoningOutputTokens": 96
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12464,
+            "inputTokens": 12110,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 354,
+            "reasoningOutputTokens": 96
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "ordinal": 1,
+          "state": "RETRY_PENDING",
+          "category": "behavior",
+          "context_bytes": 997,
+          "vaccines": 0,
+          "provider_calls": 1,
+          "measured_tokens": 12243
+        },
+        {
+          "ordinal": 2,
+          "state": "RETRY_PENDING",
+          "category": "static_analysis",
+          "context_bytes": 1252,
+          "vaccines": 1,
+          "provider_calls": 1,
+          "measured_tokens": 12361
+        },
+        {
+          "ordinal": 3,
+          "state": "RETRY_PENDING",
+          "category": "static_analysis",
+          "context_bytes": 1358,
+          "vaccines": 2,
+          "provider_calls": 1,
+          "measured_tokens": 12444
+        },
+        {
+          "ordinal": 4,
+          "state": "FAILED",
+          "category": "static_analysis",
+          "context_bytes": 1464,
+          "vaccines": 3,
+          "provider_calls": 1,
+          "measured_tokens": 12464
+        }
+      ]
+    },
+    {
+      "fixture": "queue_rules",
+      "arm": "neo",
+      "tree": "b2871ae024e8a72066dde31d8b1b232dd505fdcb",
+      "status": "COMPLETE",
+      "passed": true,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12145,
+              "inputTokens": 12024,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 121,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12145,
+            "inputTokens": 12024,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 121,
+            "reasoningOutputTokens": 0
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12247,
+              "inputTokens": 12094,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 153,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12247,
+            "inputTokens": 12094,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 153,
+            "reasoningOutputTokens": 0
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12322,
+              "inputTokens": 12121,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 201,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12322,
+            "inputTokens": 12121,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 201,
+            "reasoningOutputTokens": 0
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "ordinal": 1,
+          "state": "RETRY_PENDING",
+          "category": "behavior",
+          "context_bytes": 1123,
+          "vaccines": 0,
+          "provider_calls": 1,
+          "measured_tokens": 12145
+        },
+        {
+          "ordinal": 2,
+          "state": "RETRY_PENDING",
+          "category": "behavior",
+          "context_bytes": 1379,
+          "vaccines": 1,
+          "provider_calls": 1,
+          "measured_tokens": 12247
+        },
+        {
+          "ordinal": 3,
+          "state": "MERGED",
+          "category": null,
+          "context_bytes": 1524,
+          "vaccines": 2,
+          "provider_calls": 1,
+          "measured_tokens": 12322
+        }
+      ]
+    },
+    {
+      "fixture": "queue_rules",
+      "arm": "stock",
+      "tree": "b2871ae024e8a72066dde31d8b1b232dd505fdcb",
+      "status": "verified",
+      "passed": true,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "verified",
+          "calls": [
+            {
+              "totalTokens": 12592,
+              "inputTokens": 12531,
+              "cachedInputTokens": 10112,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 61,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 12677,
+              "inputTokens": 12653,
+              "cachedInputTokens": 12416,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 24,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 12988,
+              "inputTokens": 12794,
+              "cachedInputTokens": 12416,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 194,
+              "reasoningOutputTokens": 10
+            },
+            {
+              "totalTokens": 13207,
+              "inputTokens": 13012,
+              "cachedInputTokens": 12928,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 195,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13551,
+              "inputTokens": 13506,
+              "cachedInputTokens": 13184,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 45,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13765,
+              "inputTokens": 13647,
+              "cachedInputTokens": 13440,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 118,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17302,
+              "inputTokens": 17001,
+              "cachedInputTokens": 13696,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 301,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17638,
+              "inputTokens": 17527,
+              "cachedInputTokens": 17280,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 111,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 113720,
+            "inputTokens": 112671,
+            "cachedInputTokens": 105472,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1049,
+            "reasoningOutputTokens": 10
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "attempt": 1,
+          "upstream_completions": 6,
+          "outcome": "verification_failed",
+          "evidence": "python exit 1\n..FF..                                                                   [100%]\n=================================== FAILURES ===================================\n________________________ test_last_duplicate_rule_wins _________________________\ntest_queue_rules.py:13: in test_last_duplicate_rule_wins\n    assert select_queue(\"eu\", [(\"eu\", \"old\"), (\"eu\", \"current\")]) == \"current\"\nE   AssertionError: assert 'old' == 'current'\nE     \nE     - current\nE     + old\n__________________ test_matches_case_insensitive_and_trimmed ___________________\ntest_queue_rules.py:18: in test_matches_case_insensitive_and_trimmed\n    assert select_queue(\"  EU-West  \", [(\" eu* \", \"general\"), (\"EU-WEST\", \"exact\")]) == \"exact\"\nE   AssertionError: assert None == 'exact'\nE    +  where None = select_queue('  EU-West  ', [(' eu* ', 'general'), ('EU-WEST', 'exact')])\n=========================== short test summary info ============================\nFAILED test_queue_rules.py::test_last_duplicate_rule_wins - AssertionError: a...\nFAILED test_queue_rules.py::test_matches_case_insensitive_and_trimmed - Asser...\n2 failed, 4 passed in 0.02s\n",
+          "cumulative_tokens": 78780
+        },
+        {
+          "attempt": 2,
+          "upstream_completions": 2,
+          "outcome": "verified",
+          "evidence": "",
+          "cumulative_tokens": 113720
+        }
+      ]
+    },
+    {
+      "fixture": "inventory_labels",
+      "arm": "stock",
+      "tree": "7c8febeaad8422e1ab6c832da634b68e1a05f4af",
+      "status": "token_budget",
+      "passed": false,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "token_budget",
+          "calls": [
+            {
+              "totalTokens": 12600,
+              "inputTokens": 12542,
+              "cachedInputTokens": 4736,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 58,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 12683,
+              "inputTokens": 12659,
+              "cachedInputTokens": 12416,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 24,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13053,
+              "inputTokens": 12794,
+              "cachedInputTokens": 12672,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 259,
+              "reasoningOutputTokens": 57
+            },
+            {
+              "totalTokens": 13228,
+              "inputTokens": 13077,
+              "cachedInputTokens": 12928,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 151,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13579,
+              "inputTokens": 13527,
+              "cachedInputTokens": 13184,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 52,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13947,
+              "inputTokens": 13820,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 127,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17427,
+              "inputTokens": 17221,
+              "cachedInputTokens": 13440,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 206,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17751,
+              "inputTokens": 17689,
+              "cachedInputTokens": 17024,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 62,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17968,
+              "inputTokens": 17879,
+              "cachedInputTokens": 17536,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 89,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 18113,
+              "inputTokens": 18070,
+              "cachedInputTokens": 17792,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 43,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 150349,
+            "inputTokens": 149278,
+            "cachedInputTokens": 121728,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1071,
+            "reasoningOutputTokens": 57
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "attempt": 1,
+          "upstream_completions": 6,
+          "outcome": "verification_failed",
+          "evidence": "python exit 1\n..FF..                                                                   [100%]\n=================================== FAILURES ===================================\n_____________________ test_plus_and_ampersand_become_words _____________________\ntest_inventory_labels.py:15: in test_plus_and_ampersand_become_words\n    assert inventory_key(\"Salt+Pepper & Oil\") == \"salt-plus-pepper-and-oil\"\nE   AssertionError: assert 'salt-pepper-oil' == 'salt-plus-pepper-and-oil'\nE     \nE     - salt-plus-pepper-and-oil\nE     ?     -----        ----\nE     + salt-pepper-oil\n___________________ test_colon_separates_namespace_with_dot ____________________\ntest_inventory_labels.py:19: in test_colon_separates_namespace_with_dot\n    assert inventory_key(\"Decor:Desk Lamp\") == \"decor.desk-lamp\"\nE   AssertionError: assert 'decor-desk-lamp' == 'decor.desk-lamp'\nE     \nE     - decor.desk-lamp\nE     ?      ^\nE     + decor-desk-lamp\nE     ?      ^\n=========================== short test summary info ============================\nFAILED test_inventory_labels.py::test_plus_and_ampersand_become_words - Asser...\nFAILED test_inventory_labels.py::test_colon_separates_namespace_with_dot - As...\n2 failed, 4 passed in 0.02s\n",
+          "cumulative_tokens": 79090
+        },
+        {
+          "attempt": 2,
+          "upstream_completions": 2,
+          "outcome": "verification_failed",
+          "evidence": "ruff exit 1\nI001 [*] Import block is un-sorted or un-formatted\n --> inventory_labels.py:1:1\n  |\n1 | / import re\n2 | | import unicodedata\n  | |__________________^\nhelp: Organize imports\n  |\n3 |\n  -\n4 | MAX_KEY_LENGTH = 24\n  |\n\nFound 1 error.\n[*] 1 fixable with `--fix`.\n",
+          "cumulative_tokens": 114268
+        }
+      ]
+    },
+    {
+      "fixture": "inventory_labels",
+      "arm": "neo",
+      "tree": "7c8febeaad8422e1ab6c832da634b68e1a05f4af",
+      "status": "COMPLETE",
+      "passed": true,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12247,
+              "inputTokens": 12035,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 212,
+              "reasoningOutputTokens": 31
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12247,
+            "inputTokens": 12035,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 212,
+            "reasoningOutputTokens": 31
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12347,
+              "inputTokens": 12087,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 260,
+              "reasoningOutputTokens": 35
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12347,
+            "inputTokens": 12087,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 260,
+            "reasoningOutputTokens": 35
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "ordinal": 1,
+          "state": "RETRY_PENDING",
+          "category": "behavior",
+          "context_bytes": 1097,
+          "vaccines": 0,
+          "provider_calls": 1,
+          "measured_tokens": 12247
+        },
+        {
+          "ordinal": 2,
+          "state": "MERGED",
+          "category": null,
+          "context_bytes": 1300,
+          "vaccines": 1,
+          "provider_calls": 1,
+          "measured_tokens": 12347
+        }
+      ]
+    }
+  ]
+}

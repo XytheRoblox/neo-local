@@ -1,0 +1,38 @@
+NEO VS. STOCK CODEX · RETRY BENCHMARK
+gpt-6.2-sol · low reasoning · default tier · 3 matched fixtures per budget
+
+Budget/task  Arm          Passed  Docker      Total   Uncached
+                                  checks     tokens   + output
+---------------------------------------------------------------
+    100,000  Stock Codex     0/3       3    342,239     89,695
+    100,000  Neo             2/3      11    135,537     68,337
+    150,000  Stock Codex     1/3       6    414,930     65,234
+    150,000  Neo             2/3       9    110,820     72,420
+    200,000  Stock Codex     2/3       8    465,889     51,937
+    200,000  Neo             2/3       9    110,873     72,473
+
+All 112 upstream completions reconciled with the Codex token ledgers.
+Stock Codex reached verification on all nine fixture runs.
+Total includes cached input. Uncached + output subtracts cached input from total.
+Budgets are checked after model completions, so the last call can overshoot.
+One run per budget and fixture. Prompt-cache hits varied across runs.
+
+PER-FIXTURE OUTCOMES
+100,000  settlement         stock  token_budget  1 checks
+100,000  settlement         neo    FAILED        4 checks
+100,000  queue_rules        neo    COMPLETE      3 checks
+100,000  queue_rules        stock  token_budget  1 checks
+100,000  inventory_labels   stock  token_budget  1 checks
+100,000  inventory_labels   neo    COMPLETE      4 checks
+150,000  settlement         stock  token_budget  2 checks
+150,000  settlement         neo    FAILED        4 checks
+150,000  queue_rules        neo    COMPLETE      3 checks
+150,000  queue_rules        stock  verified      2 checks
+150,000  inventory_labels   stock  token_budget  2 checks
+150,000  inventory_labels   neo    COMPLETE      2 checks
+200,000  settlement         stock  token_budget  3 checks
+200,000  settlement         neo    FAILED        4 checks
+200,000  queue_rules        neo    COMPLETE      3 checks
+200,000  queue_rules        stock  verified      2 checks
+200,000  inventory_labels   stock  verified      3 checks
+200,000  inventory_labels   neo    COMPLETE      2 checks

@@ -1,0 +1,787 @@
+{
+  "fixtures": [
+    "settlement",
+    "queue_rules",
+    "inventory_labels"
+  ],
+  "model": "gpt-6.2-sol",
+  "effort": "low",
+  "service_tier": "default",
+  "config": {
+    "concurrency": 3,
+    "max_attempts": 4,
+    "max_run_attempts": 24,
+    "max_seconds": 600,
+    "max_tokens": 100000,
+    "apply_verified_patches": false,
+    "quarantine_days": 14,
+    "context": {
+      "input_tokens": 8000,
+      "max_vaccines": 5,
+      "vaccine_tokens": 500,
+      "ast": true
+    },
+    "verification": {
+      "commands": [
+        [
+          "python",
+          "-I",
+          "-B",
+          "-m",
+          "pytest",
+          "-q",
+          "--tb=short",
+          "-p",
+          "no:cacheprovider"
+        ],
+        [
+          "ruff",
+          "check",
+          "."
+        ]
+      ],
+      "timeout": 60,
+      "protected_paths": []
+    },
+    "sandbox": {
+      "image": "sha256:53b2aeb0372b02a7d1c91fbb83d622306b80f8387f8d203430e7422edd338e0f",
+      "memory_mb": 512,
+      "cpu": 1.0,
+      "pids": 64,
+      "output_bytes": 65536
+    },
+    "provider": {
+      "name": "codex",
+      "url": "http://localhost:11434/v1",
+      "model": "gpt-6.2-sol",
+      "planning_model": null,
+      "coding_model": null,
+      "analysis_model": null,
+      "extraction_model": null,
+      "timeout": 90,
+      "max_output_tokens": 4096,
+      "transport_retries": 1
+    }
+  },
+  "scoring": "verified candidate within shared budgets",
+  "results": {
+    "stock": {
+      "tasks": 3,
+      "passed": 0,
+      "pass_rate": 0.0,
+      "upstream_completions": 24,
+      "completions_without_usage": 0,
+      "cases_with_complete_metering": 3,
+      "turns": 3,
+      "inputTokens": 339330,
+      "cachedInputTokens": 252544,
+      "outputTokens": 2909,
+      "reasoningOutputTokens": 193,
+      "total_tokens": 342239,
+      "first_attempt_passes": 0,
+      "uncached_input_plus_output_tokens": 89695,
+      "verifier_attempts": 3
+    },
+    "neo": {
+      "tasks": 3,
+      "passed": 2,
+      "pass_rate": 0.6666666666666666,
+      "upstream_completions": 11,
+      "completions_without_usage": 0,
+      "cases_with_complete_metering": 3,
+      "turns": 11,
+      "inputTokens": 132855,
+      "cachedInputTokens": 67200,
+      "outputTokens": 2682,
+      "reasoningOutputTokens": 539,
+      "total_tokens": 135537,
+      "first_attempt_passes": 0,
+      "uncached_input_plus_output_tokens": 68337,
+      "verifier_attempts": 11
+    }
+  },
+  "cases": [
+    {
+      "fixture": "settlement",
+      "arm": "stock",
+      "tree": "729f2226b3103ef3311d40fade9e3f13ff2a182f",
+      "status": "token_budget",
+      "passed": false,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "token_budget",
+          "calls": [
+            {
+              "totalTokens": 12606,
+              "inputTokens": 12540,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 66,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 12812,
+              "inputTokens": 12789,
+              "cachedInputTokens": 12416,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 23,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13246,
+              "inputTokens": 12908,
+              "cachedInputTokens": 12672,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 338,
+              "reasoningOutputTokens": 76
+            },
+            {
+              "totalTokens": 13547,
+              "inputTokens": 13270,
+              "cachedInputTokens": 13184,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 277,
+              "reasoningOutputTokens": 20
+            },
+            {
+              "totalTokens": 13773,
+              "inputTokens": 13727,
+              "cachedInputTokens": 13440,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 46,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13995,
+              "inputTokens": 13867,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 128,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17597,
+              "inputTokens": 17359,
+              "cachedInputTokens": 13952,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 238,
+              "reasoningOutputTokens": 18
+            },
+            {
+              "totalTokens": 18046,
+              "inputTokens": 17933,
+              "cachedInputTokens": 17536,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 113,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 115622,
+            "inputTokens": 114393,
+            "cachedInputTokens": 83200,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 1229,
+            "reasoningOutputTokens": 114
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "attempt": 1,
+          "upstream_completions": 6,
+          "outcome": "verification_failed",
+          "evidence": "python exit 1\nFF.F....                                                                 [100%]\n=================================== FAILURES ===================================\n__________________ test_positive_half_cent_rounds_toward_zero __________________\ntest_settlement.py:7: in test_positive_half_cent_rounds_toward_zero\n    assert round_credit(\"2.675\") == \"2.67\"\nE   AssertionError: assert '2.68' == '2.67'\nE     \nE     - 2.67\nE     ?    ^\nE     + 2.68\nE     ?    ^\n________________ test_negative_half_cent_rounds_away_from_zero _________________\ntest_settlement.py:13: in test_negative_half_cent_rounds_away_from_zero\n    assert round_credit(\"-1.005\") == \"-1.01\"\nE   AssertionError: assert '-1.00' == '-1.01'\nE     \nE     - -1.01\nE     ?     ^\nE     + -1.00\nE     ?     ^\n_________________ test_negative_rounded_zero_is_canonical_zero _________________\ntest_settlement.py:22: in test_negative_rounded_zero_is_canonical_zero\n    assert round_credit(\"-0.004\") == \"0.00\"\nE   AssertionError: assert '-0.00' == '0.00'\nE     \nE     - 0.00\nE     + -0.00\nE     ? +\n=========================== short test summary info ============================\nFAILED test_settlement.py::test_positive_half_cent_rounds_toward_zero - Asser...\nFAILED test_settlement.py::test_negative_half_cent_rounds_away_from_zero - As...\nFAILED test_settlement.py::test_negative_rounded_zero_is_canonical_zero - Ass...\n3 failed, 5 passed in 0.02s\n",
+          "cumulative_tokens": 79979
+        }
+      ]
+    },
+    {
+      "fixture": "settlement",
+      "arm": "neo",
+      "tree": "729f2226b3103ef3311d40fade9e3f13ff2a182f",
+      "status": "FAILED",
+      "passed": false,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12208,
+              "inputTokens": 12009,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 199,
+              "reasoningOutputTokens": 43
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12208,
+            "inputTokens": 12009,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 199,
+            "reasoningOutputTokens": 43
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12359,
+              "inputTokens": 12068,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 291,
+              "reasoningOutputTokens": 67
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12359,
+            "inputTokens": 12068,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 291,
+            "reasoningOutputTokens": 67
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12388,
+              "inputTokens": 12082,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 306,
+              "reasoningOutputTokens": 66
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12388,
+            "inputTokens": 12082,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 306,
+            "reasoningOutputTokens": 66
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12425,
+              "inputTokens": 12110,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 315,
+              "reasoningOutputTokens": 100
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12425,
+            "inputTokens": 12110,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 315,
+            "reasoningOutputTokens": 100
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "ordinal": 1,
+          "state": "RETRY_PENDING",
+          "category": "behavior",
+          "context_bytes": 997,
+          "vaccines": 0,
+          "provider_calls": 1,
+          "measured_tokens": 12208
+        },
+        {
+          "ordinal": 2,
+          "state": "RETRY_PENDING",
+          "category": "static_analysis",
+          "context_bytes": 1252,
+          "vaccines": 1,
+          "provider_calls": 1,
+          "measured_tokens": 12359
+        },
+        {
+          "ordinal": 3,
+          "state": "RETRY_PENDING",
+          "category": "static_analysis",
+          "context_bytes": 1358,
+          "vaccines": 2,
+          "provider_calls": 1,
+          "measured_tokens": 12388
+        },
+        {
+          "ordinal": 4,
+          "state": "FAILED",
+          "category": "static_analysis",
+          "context_bytes": 1464,
+          "vaccines": 3,
+          "provider_calls": 1,
+          "measured_tokens": 12425
+        }
+      ]
+    },
+    {
+      "fixture": "queue_rules",
+      "arm": "neo",
+      "tree": "b2871ae024e8a72066dde31d8b1b232dd505fdcb",
+      "status": "COMPLETE",
+      "passed": true,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12195,
+              "inputTokens": 12028,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 167,
+              "reasoningOutputTokens": 38
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12195,
+            "inputTokens": 12028,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 167,
+            "reasoningOutputTokens": 38
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12245,
+              "inputTokens": 12092,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 153,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12245,
+            "inputTokens": 12092,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 153,
+            "reasoningOutputTokens": 0
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12303,
+              "inputTokens": 12130,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 173,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12303,
+            "inputTokens": 12130,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 173,
+            "reasoningOutputTokens": 0
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "ordinal": 1,
+          "state": "RETRY_PENDING",
+          "category": "behavior",
+          "context_bytes": 1123,
+          "vaccines": 0,
+          "provider_calls": 1,
+          "measured_tokens": 12195
+        },
+        {
+          "ordinal": 2,
+          "state": "RETRY_PENDING",
+          "category": "behavior",
+          "context_bytes": 1379,
+          "vaccines": 1,
+          "provider_calls": 1,
+          "measured_tokens": 12245
+        },
+        {
+          "ordinal": 3,
+          "state": "MERGED",
+          "category": null,
+          "context_bytes": 1524,
+          "vaccines": 2,
+          "provider_calls": 1,
+          "measured_tokens": 12303
+        }
+      ]
+    },
+    {
+      "fixture": "queue_rules",
+      "arm": "stock",
+      "tree": "b2871ae024e8a72066dde31d8b1b232dd505fdcb",
+      "status": "token_budget",
+      "passed": false,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "token_budget",
+          "calls": [
+            {
+              "totalTokens": 12594,
+              "inputTokens": 12536,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 58,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 12678,
+              "inputTokens": 12654,
+              "cachedInputTokens": 12416,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 24,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 12977,
+              "inputTokens": 12794,
+              "cachedInputTokens": 12416,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 183,
+              "reasoningOutputTokens": 18
+            },
+            {
+              "totalTokens": 13159,
+              "inputTokens": 13001,
+              "cachedInputTokens": 12928,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 158,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13488,
+              "inputTokens": 13457,
+              "cachedInputTokens": 12928,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 31,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13619,
+              "inputTokens": 13561,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 58,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17065,
+              "inputTokens": 16870,
+              "cachedInputTokens": 13440,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 195,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17337,
+              "inputTokens": 17275,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 62,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 112917,
+            "inputTokens": 112148,
+            "cachedInputTokens": 64128,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 769,
+            "reasoningOutputTokens": 18
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "attempt": 1,
+          "upstream_completions": 6,
+          "outcome": "verification_failed",
+          "evidence": "python exit 1\n..FF..                                                                   [100%]\n=================================== FAILURES ===================================\n________________________ test_last_duplicate_rule_wins _________________________\ntest_queue_rules.py:13: in test_last_duplicate_rule_wins\n    assert select_queue(\"eu\", [(\"eu\", \"old\"), (\"eu\", \"current\")]) == \"current\"\nE   AssertionError: assert 'old' == 'current'\nE     \nE     - current\nE     + old\n__________________ test_matches_case_insensitive_and_trimmed ___________________\ntest_queue_rules.py:18: in test_matches_case_insensitive_and_trimmed\n    assert select_queue(\"  EU-West  \", [(\" eu* \", \"general\"), (\"EU-WEST\", \"exact\")]) == \"exact\"\nE   AssertionError: assert None == 'exact'\nE    +  where None = select_queue('  EU-West  ', [(' eu* ', 'general'), ('EU-WEST', 'exact')])\n=========================== short test summary info ============================\nFAILED test_queue_rules.py::test_last_duplicate_rule_wins - AssertionError: a...\nFAILED test_queue_rules.py::test_matches_case_insensitive_and_trimmed - Asser...\n2 failed, 4 passed in 0.02s\n",
+          "cumulative_tokens": 78515
+        }
+      ]
+    },
+    {
+      "fixture": "inventory_labels",
+      "arm": "stock",
+      "tree": "7c8febeaad8422e1ab6c832da634b68e1a05f4af",
+      "status": "token_budget",
+      "passed": false,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "token_budget",
+          "calls": [
+            {
+              "totalTokens": 12592,
+              "inputTokens": 12534,
+              "cachedInputTokens": 10112,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 58,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 12675,
+              "inputTokens": 12651,
+              "cachedInputTokens": 12416,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 24,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 12983,
+              "inputTokens": 12786,
+              "cachedInputTokens": 12416,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 197,
+              "reasoningOutputTokens": 31
+            },
+            {
+              "totalTokens": 13152,
+              "inputTokens": 13007,
+              "cachedInputTokens": 12928,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 145,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13507,
+              "inputTokens": 13451,
+              "cachedInputTokens": 12928,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 56,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 13797,
+              "inputTokens": 13713,
+              "cachedInputTokens": 13440,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 84,
+              "reasoningOutputTokens": 0
+            },
+            {
+              "totalTokens": 17318,
+              "inputTokens": 17063,
+              "cachedInputTokens": 13696,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 255,
+              "reasoningOutputTokens": 30
+            },
+            {
+              "totalTokens": 17676,
+              "inputTokens": 17584,
+              "cachedInputTokens": 17280,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 92,
+              "reasoningOutputTokens": 0
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 113700,
+            "inputTokens": 112789,
+            "cachedInputTokens": 105216,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 911,
+            "reasoningOutputTokens": 61
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "attempt": 1,
+          "upstream_completions": 6,
+          "outcome": "verification_failed",
+          "evidence": "python exit 1\n..FF..                                                                   [100%]\n=================================== FAILURES ===================================\n_____________________ test_plus_and_ampersand_become_words _____________________\ntest_inventory_labels.py:15: in test_plus_and_ampersand_become_words\n    assert inventory_key(\"Salt+Pepper & Oil\") == \"salt-plus-pepper-and-oil\"\nE   AssertionError: assert 'salt-pepper-oil' == 'salt-plus-pepper-and-oil'\nE     \nE     - salt-plus-pepper-and-oil\nE     ?     -----        ----\nE     + salt-pepper-oil\n___________________ test_colon_separates_namespace_with_dot ____________________\ntest_inventory_labels.py:19: in test_colon_separates_namespace_with_dot\n    assert inventory_key(\"Decor:Desk Lamp\") == \"decor.desk-lamp\"\nE   AssertionError: assert 'decor-desk-lamp' == 'decor.desk-lamp'\nE     \nE     - decor.desk-lamp\nE     ?      ^\nE     + decor-desk-lamp\nE     ?      ^\n=========================== short test summary info ============================\nFAILED test_inventory_labels.py::test_plus_and_ampersand_become_words - Asser...\nFAILED test_inventory_labels.py::test_colon_separates_namespace_with_dot - As...\n2 failed, 4 passed in 0.02s\n",
+          "cumulative_tokens": 78706
+        }
+      ]
+    },
+    {
+      "fixture": "inventory_labels",
+      "arm": "neo",
+      "tree": "7c8febeaad8422e1ab6c832da634b68e1a05f4af",
+      "status": "COMPLETE",
+      "passed": true,
+      "first_attempt_passed": false,
+      "turns": [
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12253,
+              "inputTokens": 12030,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 223,
+              "reasoningOutputTokens": 49
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12253,
+            "inputTokens": 12030,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 223,
+            "reasoningOutputTokens": 49
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12349,
+              "inputTokens": 12071,
+              "cachedInputTokens": 0,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 278,
+              "reasoningOutputTokens": 48
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12349,
+            "inputTokens": 12071,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 278,
+            "reasoningOutputTokens": 48
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12367,
+              "inputTokens": 12096,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 271,
+              "reasoningOutputTokens": 48
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12367,
+            "inputTokens": 12096,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 271,
+            "reasoningOutputTokens": 48
+          },
+          "reconciled": true,
+          "errors": []
+        },
+        {
+          "status": "completed",
+          "calls": [
+            {
+              "totalTokens": 12445,
+              "inputTokens": 12139,
+              "cachedInputTokens": 9600,
+              "cacheWriteInputTokens": 0,
+              "outputTokens": 306,
+              "reasoningOutputTokens": 80
+            }
+          ],
+          "thread_total": {
+            "totalTokens": 12445,
+            "inputTokens": 12139,
+            "cachedInputTokens": 9600,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 306,
+            "reasoningOutputTokens": 80
+          },
+          "reconciled": true,
+          "errors": []
+        }
+      ],
+      "verification": [
+        {
+          "ordinal": 1,
+          "state": "RETRY_PENDING",
+          "category": "behavior",
+          "context_bytes": 1097,
+          "vaccines": 0,
+          "provider_calls": 1,
+          "measured_tokens": 12253
+        },
+        {
+          "ordinal": 2,
+          "state": "RETRY_PENDING",
+          "category": "static_analysis",
+          "context_bytes": 1300,
+          "vaccines": 1,
+          "provider_calls": 1,
+          "measured_tokens": 12349
+        },
+        {
+          "ordinal": 3,
+          "state": "RETRY_PENDING",
+          "category": "behavior",
+          "context_bytes": 1412,
+          "vaccines": 2,
+          "provider_calls": 1,
+          "measured_tokens": 12367
+        },
+        {
+          "ordinal": 4,
+          "state": "MERGED",
+          "category": null,
+          "context_bytes": 1568,
+          "vaccines": 3,
+          "provider_calls": 1,
+          "measured_tokens": 12445
+        }
+      ]
+    }
+  ]
+}

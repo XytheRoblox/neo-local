@@ -243,3 +243,6 @@ uv run python -m neo.metrics.stock_retry \
 Both arms use the original retry budgets and hidden checks. Stock Codex receives bounded
 verifier diagnostics on the same thread after a failed turn. The report includes total
 tokens and uncached input plus output.
+
+The [higher-budget sweep](benchmarks/results/retry-budget-sweep/) includes the comparison,
+per-call reports, and reproducible configurations for 100k, 150k, and 200k tokens per task.
