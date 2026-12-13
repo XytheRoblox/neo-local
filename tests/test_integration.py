@@ -5,11 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from examples.dispatch.demo import (
-    RECORDING_QUEUE_RULES,
-    DispatchRecordingSupervisor,
-    run_with_progress,
-)
+from examples.dispatch.demo import RECORDING_QUEUE_RULES, DispatchRecordingSupervisor
+from examples.progress import run_with_progress
 from neo.config import Config
 from neo.memory.database import Store
 from neo.metrics.fixtures import BROKEN, FIRST, GOOD, git_seed, proposal

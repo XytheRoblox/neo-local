@@ -69,6 +69,21 @@ Docker checks. On the retry, Codex can edit both files. Every proposed patch goe
 same checks. For an open-ended run with both files writable from the start, use
 `uv run python -u -m examples.dispatch.demo --open-ended`.
 
+### Fresh task and live benchmark
+
+Run these commands from the repository root with Docker running.
+
+```sh
+export NEO_CODEX_AUTH_FILE="${CODEX_HOME:-$HOME/.codex}/auth.json"
+make demo-fresh
+make benchmark-live
+```
+
+`make demo-fresh` starts a room-booking repair in a new disposable Git repository. Neo runs eight
+hidden tests and Ruff in Docker and prints attempt progress and token usage. `make benchmark-live`
+runs stock Codex and Neo on the same three retry fixtures and writes a fresh report with pass
+rates, total tokens including cached input, and uncached usage.
+
 ## Run against a repository
 
 Commit the source and choose an operator-owned TOML file. List the exact writable paths and
